@@ -12,6 +12,20 @@ python3 app.py
 
 Trên Windows có thể dùng `py app.py`. Mở [http://127.0.0.1:8765](http://127.0.0.1:8765). Dừng máy chủ bằng Ctrl+C. Nếu cổng đã bận, dùng `python3 app.py --port 8766` rồi đổi số cổng trong địa chỉ. Máy chủ chỉ lắng nghe trên máy đang chạy. Không cần pip hay Internet.
 
+## Báo cáo trên màn hình
+
+Mở [Kịch bản](http://127.0.0.1:8765/#scenarios) để xem mô hình, bốn kịch bản và kết luận. Mỗi kịch bản gồm điều kiện đầu vào, quá trình, kết quả và kết luận. Các minh họa trong tab này luôn dùng 6 robot, độc lập với cấu hình của tab Mô phỏng. Dùng A− hoặc A+ để chỉnh cỡ chữ. Dùng hai phím mũi tên trái và phải để đổi phần khi con trỏ không đặt trên thanh tua. Nút **In báo cáo** in đủ sáu phần.
+
+Trong phần mất gói, chọn **Cuối lượt** rồi lần lượt chuyển qua 10%, 30% và 50% để đọc sai số ở giây 24. Trong phần DoS không bảo vệ, chọn **R1–R4 · 3,45 s** rồi chuyển sang phần DoS có bảo vệ. Hai phần này giữ cùng mốc tua để so sánh. Số liệu trong báo cáo là kết quả mẫu với các hằng số và hạt giống đi kèm dự án. Nếu chỉnh mô hình, hãy cập nhật cả nội dung báo cáo trong `web/index.html`.
+
+## Minh họa thuật toán đồng thuận
+
+Mở [Nguyên lý](http://127.0.0.1:8765/#theory) để đối chiếu bốn kịch bản. Cả bốn đều dùng đồng thuận đội hình Laplacian trên tâm ảo. Các liên kết đang hoạt động quyết định thành phần vận tốc đồng thuận. Cơ chế tránh va chạm sử dụng cảm biến cục bộ độc lập với mạng.
+
+- Chọn R2 ở giây 0. Lần lượt chuyển từ mạng ổn định sang mất gói 30% rồi DoS. Sơ đồ, hàng thứ hai của ma trận Laplacian và công thức vận tốc cập nhật theo số hàng xóm còn kết nối. Trong lượt DoS, R2 có lại cả hai liên kết ở giây thứ 4.
+- Chọn R1 ở giây 3,45 rồi đổi giữa hai kịch bản DoS. Hàng ma trận vẫn giống nhau vì lịch chặn giống nhau. Giá trị tâm ảo có thể khác do quỹ đạo đã thay đổi. Khi bật bảo vệ, R1 phản ứng với R4 nhờ cảm biến dù không có cạnh truyền thông trực tiếp giữa R1 và R4.
+- Sơ đồ dùng các liên kết từ mô phỏng Python với 6 robot. Vị trí nút chỉ để minh họa mạng. Nút **In báo cáo** trong tab này in bảng đối chiếu và phần giải thích tĩnh.
+
 ## Trình diễn trong 2 phút
 
 1. Chọn 6 robot, kịch bản **Mạng ổn định**, nhấn **Bắt đầu**. Giải thích robot trao đổi tâm ảo để xếp thành lục giác. Dùng tốc độ 2× nếu cần.

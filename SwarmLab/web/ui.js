@@ -1,6 +1,8 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const paths = {
+  script:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3',
+  printer:'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z',
   network:'M12 7v5m-7 4v-4h14v4M9 2h6v5H9zM2 16h6v5H2zm14 0h6v5h-6z',
   chart:'M3 3v18h18M8 16v-5m5 5V5m5 11V8',
   book:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
@@ -105,20 +107,22 @@ function rover(c,x,y,angle,size,danger,isolated,moving){
   }
   c.restore();
 }
-function drawMap(){
-  const [c,w,h]=surface($('field')), k=indexAt(), f=frame();
+function drawMap(sim,seconds,preview=false){
+  const [c,w,h]=surface($(preview?'sceneMap':'field'));
+  if(w<40||h<100)return;
+  const k=Math.min(sim.frames.length-1,Math.floor(seconds*sim.fps+1e-7)), f=sim.frames[k];
   const a=sim.frames[Math.min(k+1,sim.frames.length-1)];
   const b=sim.frames[Math.max(0,k-1)];
   const mix=seconds*sim.fps-k;
-  const scale=Math.min((w-30)/12.9,(h-96)/6.55);
+  const scale=Math.min((w-30)/12.9,(h-(preview?44:96))/6.55);
   const ox=w/2,oy=h/2+5;
   const size=Math.min(1.35,Math.max(.48,scale/59));
-  $('ruler').style.width=scale+'px';
+  if(!preview)$('ruler').style.width=scale+'px';
   grid(c,w,h,ox,oy,scale);
   const points=f.p.map(([x,y],i)=>[ox+(x+(a.p[i][0]-x)*mix)*scale,oy+(y+(a.p[i][1]-y)*mix)*scale]);
   const dangerous=points.map(([x,y],i)=>points.some(([u,v],j)=>i!==j&&Math.hypot(x-u,y-v)<sim.safe*scale));
   const isolated=points.map((p,i)=>sim.edges.every((edge,j)=>!edge.includes(i)||f.links[j]!==0));
-  if($('trails').checked){
+  if(preview||$('trails').checked){
     points.forEach(([x,y],i)=>{
       c.beginPath();
       for(let t=Math.max(0,k-100);t<=k;t++){
@@ -142,7 +146,7 @@ function drawMap(){
     disk(c,x,y,9,'#fff',red,1.6);
     stroke(c,x-3,y-3,x+3,y+3,red,1.9);stroke(c,x-3,y+3,x+3,y-3,red,1.9);
   }
-  if($('rings').checked){
+  if(preview||$('rings').checked){
     points.forEach(([x,y],i)=>{
       const color=dangerous[i]?red:blue;
       c.setLineDash([4,3]);
@@ -163,7 +167,7 @@ function drawMap(){
       const offset=Math.max(23*size,scale*(sim.sense ?? 1.25)/2)+dh/2+3;
       const cx=x+(dir===0?-1:dir===2?1:0)*(offset+6);
       const cy=y+(Math.abs(dir)===1?dir*offset:0);
-      if((cy<56 && (cx<275 || cx>w-65)) || (cy>h-39 && cx<425))continue;
+      if(!preview && ((cy<56 && (cx<275 || cx>w-65)) || (cy>h-39 && cx<425)))continue;
       if(cx<dw/2 || cx>w-dw/2 || cy<dh/2 || cy>h-dh/2)continue;
       if(labels.some(l=>Math.abs(l.cx-cx)<dw+2 && Math.abs(l.cy-cy)<dh+2))continue;
       if(points.some(([px,py],j)=>i!==j&&Math.abs(px-cx)<dw/2+18*size&&Math.abs(py-cy)<dh/2+18*size))continue;
@@ -176,6 +180,7 @@ function drawMap(){
     c.font='bold '+(w>580?12:10)+'px Arial';c.textAlign='center';c.textBaseline='middle';
     c.fillStyle=warning?'#ca263a':'#234993';c.fillText('R'+(i+1),cx,cy+.7);
   }
+  if(preview)return;
   const event=$('event');
   const nearest=f.distance<sim.safe?pairName(f):'';
   event.classList.toggle('ok',f.error<=sim.tol && f.distance>=sim.safe);
@@ -249,7 +254,7 @@ function render(){
   $('time').textContent=seconds.toFixed(2)+' s';
   $('phase').textContent=playing?'Đang chạy':seconds===0?'Sẵn sàng':seconds>=sim.duration?'Hoàn tất':'Tạm dừng';
   $('seek').value=indexAt();fillRange($('seek'));
-  drawMap();
+  drawMap(sim,seconds);
   const active=value(f,'active');
   $('error').textContent=f.error.toFixed(2);
   $('distance').textContent=f.distance.toFixed(2);
@@ -295,6 +300,10 @@ function expand(on){
 }
 $('expand').onclick=()=>expand(!$('stage').classList.contains('full'));
 window.onkeydown=e=>{
+  if(page==='scenarios' && e.target.tagName!=='INPUT' && !e.altKey && !e.metaKey && !e.ctrlKey){
+    if(e.key==='ArrowLeft' && part>0)showPart(part-1);
+    if(e.key==='ArrowRight' && part<chapters.length-1)showPart(part+1);
+  }
   if(e.key==='Escape')expand(false);
   if(page==='simulation'&&e.code==='Space'&&e.target===document.body){
     e.preventDefault();$('play').click();
@@ -370,10 +379,223 @@ async function compare(){
     comparePlots();state(false);
   }catch(e){if(request===version)state(false,true)}
 }
+// Báo cáo dùng cố định sáu robot, độc lập với cấu hình của tab Mô phỏng.
+const chapters=[...document.querySelectorAll('.chapter')];
+const parts=[...document.querySelectorAll('.chapters button')];
+const scenes=[
+  {preset:0, title:'Từ vị trí xuất phát đến lục giác',
+   cue:'Ở thời điểm xuất phát, khoảng cách giữa các robot chưa đồng đều. Đến cuối lượt, sáu robot tạo thành lục giác đều.',
+   marks:[['Ban đầu',0],['Đội hình cuối',24]]},
+  {preset:0, title:'Mạng ổn định',
+   cue:'Cả 9 liên kết đều hoạt động. Từ giây 14,75 đến hết lượt, sai số duy trì ở mức 0,10 m hoặc thấp hơn.',
+   marks:[['Xuất phát',0],['Hội tụ · 14,75 s',14.75]]},
+  {preset:1, title:'Mất gói ngẫu nhiên',
+   cue:'Tại giây thứ 24, sai số của ba lượt thử lần lượt là 0,007 m, 0,042 m và 0,706 m. Chỉ lượt mất gói 50% còn vượt ngưỡng hội tụ.',
+   marks:[['10%',null,10],['30%',null,30],['50%',null,50],['Cuối lượt',24]]},
+  {preset:2, title:'DoS · Tắt tránh va chạm',
+   cue:'Ở giây 3,45, R1 và R4 tiến sát nhau trong khi R2 bị cô lập. Tại giây thứ 4, hai liên kết của R2 chuyển từ đỏ sang xanh.',
+   marks:[['R1–R4 · 3,45 s',3.45],['R2 nối lại · 4 s',4],['R4 · 8 s',8],['R6 · 16 s',16]]},
+  {preset:3, title:'DoS · Bật tránh va chạm',
+   cue:'Mốc 3,45 giây dùng để so sánh R1 và R4 giữa hai lượt DoS. Mốc 2,10 giây cho thấy khoảng cách nhỏ nhất của lượt có bảo vệ.',
+   marks:[['R1–R4 · 3,45 s',3.45],['R1–R5 · 2,10 s',2.1],['Hội tụ · 19,20 s',19.2]]},
+  {cue:'Lực đẩy bắt đầu tác động khi khoảng cách dưới 1,25 m. Hệ thống ghi nhận vi phạm an toàn khi khoảng cách dưới 0,80 m.'}
+];
+let part=0, sceneRun, sceneTick=0, sceneAnimation=0, textSize=18;
+const decimal=(v,d=2)=>v.toFixed(d).replace('.',',');
+function renderScene(){
+  if(page!=='scenarios'||!sceneRun)return;
+  const f=sceneRun.frames[sceneTick];
+  drawMap(sceneRun,f.t,true);
+  $('sceneSeek').value=sceneTick;
+  fillRange($('sceneSeek'));
+  $('sceneTime').textContent=decimal(f.t)+' s';
+  $('sceneError').textContent=decimal(f.error,3)+' m';
+  $('sceneMin').textContent=decimal(f.distance,3)+' m';
+  $('sceneMin').style.color=f.distance<sceneRun.safe?red:green;
+  $('sceneLinks').textContent=value(f,'active')+' / '+sceneRun.edges.length;
+  $('moments').querySelectorAll('button').forEach((btn,i)=>{
+    const [,time,rate]=scenes[part].marks[i];
+    btn.setAttribute('aria-pressed',rate!==undefined?rate===sceneRun.loss:time===f.t);
+  });
+}
+function pauseScene(){
+  cancelAnimationFrame(sceneAnimation);
+  sceneAnimation=0;
+  $('scenePlay').innerHTML=icon('play')+'Phát';
+}
+function seekScene(tick){
+  pauseScene();
+  sceneTick=tick;
+  renderScene();
+}
+$('scenePlay').onclick=()=>{
+  if(sceneAnimation){pauseScene();return}
+  if(!sceneRun)return;
+  if(sceneTick===sceneRun.frames.length-1)sceneTick=0;
+  const startTick=sceneTick, start=performance.now();
+  $('scenePlay').innerHTML=icon('pause')+'Dừng';
+  function step(now){
+    const tick=Math.min(sceneRun.frames.length-1,startTick+Math.floor(Math.max(0,now-start)*sceneRun.fps/1000));
+    if(tick!==sceneTick){sceneTick=tick;renderScene()}
+    if(tick===sceneRun.frames.length-1)pauseScene();
+    else sceneAnimation=requestAnimationFrame(step);
+  }
+  renderScene();
+  sceneAnimation=requestAnimationFrame(step);
+};
+$('sceneSeek').oninput=()=>seekScene(Number($('sceneSeek').value));
+$('sceneReset').onclick=()=>seekScene(0);
+async function loadScene(rate){
+  const request=++version;
+  const scene=scenes[part], config=scenarios[scene.preset];
+  pauseScene();sceneRun=null;
+  state(true);
+  $('illustration').inert=true;
+  $('illustration').setAttribute('aria-busy','true');
+  $('sceneTitle').textContent=scene.title+(rate?' · '+rate+'%':'');
+  try{
+    const data=await getRun({...config,n:6,loss:rate??config.loss});
+    if(request!==version)return;
+    sceneRun=data;
+    $('sceneSeek').max=data.frames.length-1;
+    $('illustration').inert=false;
+    $('illustration').setAttribute('aria-busy','false');
+    renderScene();
+    state(false);
+  }catch(e){if(request===version)state(false,true)}
+}
+function showPart(k){
+  const sameMoment=(part===3&&k===4)||(part===4&&k===3);
+  if(k!==part&&!sameMoment)sceneTick=0;
+  part=k;
+  const scene=scenes[k];
+  pauseScene();sceneRun=null;version++;
+  chapters.forEach((el,i)=>{
+    el.hidden=i!==k;
+    if(i===k)parts[i].setAttribute('aria-current','step');
+    else parts[i].removeAttribute('aria-current');
+  });
+  $('part').textContent='Phần '+(k+1)+' / '+chapters.length;
+  $('prevPart').disabled=k===0;
+  $('nextPart').textContent=k===chapters.length-1?'Về mở đầu ↺':'Phần tiếp →';
+  $('cueText').textContent=scene.cue;
+  $('moments').replaceChildren();
+  $('illustration').hidden=!scene.marks;
+  $('recap').hidden=!!scene.marks;
+  if(scene.marks){
+    for(const [label,t,rate] of scene.marks){
+      const btn=document.createElement('button');
+      btn.textContent=label;
+      btn.onclick=()=>{
+        if(rate!==undefined)loadScene(rate);
+        else if(sceneRun)seekScene(Math.round(t*sceneRun.fps));
+      };
+      $('moments').append(btn);
+    }
+    loadScene(k===2?30:undefined);
+  }else state(false);
+  window.scrollTo(0,0);
+}
+parts.forEach((btn,i)=>btn.onclick=()=>showPart(i));
+$('prevPart').onclick=()=>showPart(part-1);
+$('nextPart').onclick=()=>showPart((part+1)%chapters.length);
+function changeSize(step){
+  textSize=Math.max(16,Math.min(26,textSize+step));
+  $('scenarios').style.setProperty('--reading-size',textSize+'px');
+  $('smaller').disabled=textSize===16;
+  $('larger').disabled=textSize===26;
+}
+$('smaller').onclick=()=>changeSize(-2);
+$('larger').onclick=()=>changeSize(2);
+$('printReport').onclick=()=>{pauseScene();window.print()};
+
+// Sơ đồ diễn giải thuật toán dùng các liên kết trong bản ghi của Python.
+// Tọa độ ở đây chỉ để bố trí đỉnh đồ thị, không biểu diễn khoảng cách vật lý.
+const graphPoints=[[80,53],[180,24],[280,53],[280,143],[180,172],[80,143]];
+let graphRun, graphRobot=1;
+const graphNodes=graphPoints.map(([x,y],i)=>{
+  const node=document.createElement('button');
+  node.textContent='R'+(i+1);
+  node.style.left=x/360*100+'%';
+  node.style.top=y/196*100+'%';
+  node.onclick=()=>{graphRobot=i;renderGraph()};
+  $('graphNodes').append(node);
+  return node;
+});
+scenarios.forEach((s,k)=>{
+  const suffix=s.loss?' · '+s.loss+'%':'';
+  $('graphCase').add(new Option((k+1)+'. '+nameOf(k)+suffix,k));
+});
+function renderGraph(){
+  if(!graphRun)return;
+  const i=graphRobot, frame=graphRun.frames[+$('graphSeek').value];
+  const row=Array(graphRun.n).fill(0), peers=[];
+  const lines=graphRun.edges.map(([a,b],k)=>{
+    const state=frame.links[k], touches=a===i||b===i;
+    if(!state&&touches){
+      const j=a===i?b:a;
+      row[j]=-1;
+      row[i]++;
+      peers.push(j);
+    }
+    const [x,y]=graphPoints[a],[u,v]=graphPoints[b];
+    const kind=state===2?'blocked':state===1?'lost':touches?'direct':'other';
+    return '<line class="'+kind+'" x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'"/>';
+  });
+  $('graphEdges').innerHTML=lines.join('');
+  graphNodes.forEach((node,j)=>{
+    node.classList.toggle('peer',row[j]===-1);
+    node.setAttribute('aria-pressed',i===j);
+  });
+  peers.sort((a,b)=>a-b);
+  const label=j=>'R'+(j+1);
+  const sub=j=>'₁₂₃₄₅₆'[j];
+  const terms=peers.map(j=>'q'+sub(j));
+  const rhs=peers.length?'0,22 × ('+terms.join(' + ')+' − '+(row[i]>1?row[i]:'')+'q'+sub(i)+')':'0';
+  $('graphPeers').textContent=label(i)+(peers.length?' nhận dữ liệu từ '+peers.map(label).join(', '):' mất tất cả liên kết');
+  $('graphRow').textContent='Hàng '+(i+1)+' của L(t) = [ '+row.join('  ')+' ]';
+  $('graphLaw').textContent='u'+sub(i)+' = '+rhs;
+  const [x,y]=frame.p[i];
+  const nearby=frame.p.flatMap(([u,v],j)=>j!==i&&Math.hypot(x-u,y-v)<graphRun.sense?[label(j)]:[]);
+  const local=graphRun.safety&&nearby.length>0;
+  $('graphSafety').textContent=(!graphRun.safety?'Lực đẩy đang tắt.':
+    local?'Cảm biến kích hoạt lực đẩy do '+nearby.join(', ')+' ở cách '+label(i)+' dưới 1,25 m.':
+    'Tránh va chạm đang bật. Không có robot nào cách '+label(i)+' dưới 1,25 m.')+
+    (!peers.length&&!local?' '+label(i)+' đứng yên ở bước này.':'');
+  $('graphTime').textContent=decimal(frame.t)+' s';
+  fillRange($('graphSeek'));
+}
+async function loadGraph(){
+  const request=++version;
+  graphRun=null;
+  state(true);
+  $('graphView').inert=true;
+  $('graphView').setAttribute('aria-busy','true');
+  try{
+    const data=await getRun({...scenarios[+$('graphCase').value],n:6});
+    if(request!==version)return;
+    graphRun=data;
+    $('graphSeek').max=data.frames.length-1;
+    renderGraph();
+    $('graphView').inert=false;
+    $('graphView').setAttribute('aria-busy','false');
+    state(false);
+  }catch(e){if(request===version)state(false,true)}
+}
+$('graphSeek').oninput=renderGraph;
+$('graphCase').onchange=loadGraph;
+$('graphReset').onclick=()=>{
+  graphRobot=1;
+  $('graphSeek').value=0;
+  $('graphCase').value=0;
+  loadGraph();
+};
+
 function route(replay){
+  pauseScene();
   playback(false);expand(false);version++;
   page=location.hash.slice(1);
-  if(!['simulation','compare','theory'].includes(page))page='simulation';
+  if(!['simulation','scenarios','compare','theory'].includes(page))page='simulation';
   document.querySelectorAll('nav a').forEach(el=>{
     const active=el.hash==='#'+page;
     el.classList.toggle('current',active);
@@ -381,12 +603,16 @@ function route(replay){
   });
   const titles={
     simulation:['Đồng thuận mạng đa robot','Phối hợp an toàn khi truyền thông gián đoạn và chịu tác động của DoS.'],
+    scenarios:['Kịch bản báo cáo','6 robot · 4 kịch bản · Dùng phím ← và → để chuyển phần.'],
     compare:['So sánh kịch bản','Bốn thử nghiệm trên cùng đội hình và vị trí ban đầu.'],
-    theory:['Nguyên lý mô phỏng','Mô hình chuyển động, gián đoạn truyền thông và giới hạn an toàn.']
+    theory:['Nguyên lý đồng thuận và phối hợp an toàn','Từ thông tin của từng robot đến đội hình chung của cả mạng.']
   };
   [$('title').textContent,$('subtitle').textContent]=titles[page];
-  $('export').hidden=page==='theory';$('alert').hidden=true;
+  $('printReport').hidden=page!=='scenarios' && page!=='theory';
+  $('export').hidden=page==='theory'||page==='scenarios';$('alert').hidden=true;
   if(page==='compare')compare();
+  else if(page==='scenarios')showPart(part);
+  else if(page==='theory')loadGraph();
   else if(page==='simulation'){
     if(Number.isInteger(replay))choose(replay,true);
     else loadRun();
@@ -411,7 +637,7 @@ function csv(){
 }
 $('export').onclick=csv;
 $('retry').onclick=window.onhashchange=()=>route();
-window.onresize=()=>{if(page==='compare')comparePlots();else render()};
+window.onresize=()=>{if(page==='compare')comparePlots();else if(page==='scenarios')renderScene();else render()};
 document.querySelectorAll('a[href^="#"]').forEach(link=>{
   link.onclick=e=>{
     if(link.hash===location.hash || (page==='simulation' && link.hash==='#simulation')){
