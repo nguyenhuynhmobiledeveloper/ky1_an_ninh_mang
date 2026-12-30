@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SwarmLab · Phòng mô phỏng đa robot</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/transport.css">
+  <script>
+    // Giữ các liên kết đến từng tab đã chia sẻ trước khi có trang chủ.
+    function openSwarmTab(){
+      if (['#simulation','#compare','#theory','#scenarios'].includes(location.hash))
+        location.replace('/swarm'+location.hash);
+    }
+    window.addEventListener('hashchange',openSwarmTab);
+    openSwarmTab();
+  </script>
+</head>
+<body class="landing">
+<header><div class="wrap bar">
+  <div class="brand"><img src="/mark.svg" alt="">SwarmLab</div>
+  <span class="status online">Máy chủ cục bộ</span>
+</div></header>
+<main class="menu">
+  <h1>Phối hợp an toàn trong mạng đa robot</h1>
+  <p>Chọn mô hình để quan sát cách các robot phối hợp khi truyền thông gián đoạn.</p>
+  <div class="choices">
+    <a class="choice card cargoChoice" href="/paper">
+      <svg class="cover" viewBox="0 0 480 240" aria-hidden="true">
+        <defs>
+          <g id="carrier">
+            <rect x="-20" y="-19" width="40" height="38" rx="8" fill="#122b44"/>
+            <path d="M-15-16h30M-15 16h30" stroke="#687d8a" stroke-width="3" stroke-dasharray="3 3"/>
+            <rect x="-22" y="-14" width="44" height="28" rx="7" fill="white" stroke="#224360"/>
+            <rect x="-19" y="-11" width="38" height="22" rx="5" fill="currentColor"/>
+            <circle r="8" fill="#172e49"/><circle r="5" fill="white"/>
+            <path d="M17-6V6" stroke="#173354" stroke-width="4"/>
+          </g>
+          <pattern id="floor" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path d="M24 0H0V24" fill="none" stroke="#badedb" stroke-width="1"/>
+          </pattern>
+        </defs>
+        <rect width="480" height="240" fill="#eaf8f6"/><rect width="480" height="240" fill="url(#floor)"/>
+        <g fill="none" stroke-linejoin="round">
+          <path d="M-5 70H95V1M282 250V155H338V250M310 0V35H498" stroke="#99b7c1" stroke-width="16"/>
+          <path d="M-5 66H95V-2M282 250V151H338V250M310 -4V31H498" stroke="#c4d7db" stroke-width="11"/>
+          <path d="M0 200H84L157 137" stroke="#e29335" stroke-width="4"/>
+          <path d="M157 137L245 92H342L415 170" stroke="#088b80" stroke-width="3" stroke-dasharray="8 7"/>
+          <path d="M157 78L265 117L157 194" stroke="#35a99f" stroke-width="2" stroke-dasharray="5 4"/>
+        </g>
+        <g class="movingTeam">
+          <use href="#carrier" x="157" y="77" color="#009989"/><use href="#carrier" x="157" y="195" color="#009989"/>
+          <use href="#carrier" x="265" y="117" color="#3468ee"/>
+          <path d="M157 78V194" stroke="#26425b" stroke-width="9"/>
+          <path d="M157 78V194" stroke="#afc5d2" stroke-width="4"/>
+          <rect x="134" y="116" width="46" height="41" rx="5" fill="#ffc35a" stroke="#ba6d1b" stroke-width="2"/>
+          <path d="M157 117v39" stroke="#fff1bb" stroke-width="8"/>
+        </g>
+        <ellipse cx="415" cy="170" rx="18" ry="6" fill="#92d6c9"/>
+        <path d="M415 170v-45" stroke="#244158" stroke-width="3"/><path d="M416 125h27l-6 9 6 9h-27" fill="#039486"/>
+      </svg>
+      <div class="choiceText">
+        <small>Liu &amp; Miah · Robotics, 2026</small>
+        <h2>Demo bài báo 3 <span>→</span></h2>
+        <p>Một robot dẫn đường, hai robot cùng vận chuyển kiện hàng qua vật cản khi mạng mất kết nối.</p>
+      </div>
+    </a>
+    <a class="choice card swarmChoice" href="/swarm">
+      <svg class="cover" viewBox="0 0 480 240" aria-hidden="true">
+        <defs>
+          <pattern id="mesh" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path d="M24 0H0V24" fill="none" stroke="#c7d9f9"/>
+          </pattern>
+          <g id="unit"><circle r="29" fill="#dbe7ff" stroke="#709cfa" stroke-dasharray="4 3"/>
+          <use href="#carrier" color="#3468ee" transform="scale(.74)"/></g>
+        </defs>
+        <rect width="480" height="240" fill="#eff5ff"/><rect width="480" height="240" fill="url(#mesh)"/>
+        <g fill="none" stroke-width="2.2"><path d="M163 48L78 120L163 192H317L402 120L163 48V192L402 120" stroke="#5b8aff"/>
+          <path d="M163 48H317L402 120" stroke="#ed5365" stroke-dasharray="7 5"/>
+          <g stroke="#ed5365"><circle cx="240" cy="48" r="10" fill="white"/><path d="M236 44l8 8m0-8-8 8"/></g>
+        </g>
+        <g><use href="#unit" transform="translate(163 48) rotate(42)"/><use href="#unit" transform="translate(317 48) rotate(138)"/>
+        <use href="#unit" transform="translate(402 120) rotate(180)"/><use href="#unit" transform="translate(317 192) rotate(222)"/>
+        <use href="#unit" transform="translate(163 192) rotate(-42)"/><use href="#unit" x="78" y="120"/></g>
+      </svg>
+      <div class="choiceText">
+        <small>Đồng thuận đội hình · 4–10 robot</small>
+        <h2>SwarmLab <span>→</span></h2>
+        <p>So sánh bốn kịch bản kết nối, mất gói và gián đoạn DoS khi bật hoặc tắt tránh va chạm.</p>
+      </div>
+    </a>
+  </div>
+</main>
+</body>
+</html>

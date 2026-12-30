@@ -352,3 +352,9 @@ td b{display:inline-block;border-radius:50%;width:10px;height:10px;margin-right:
   .theory h2,.theory h3{break-after:avoid}
   .theory .example,.theory .equation,.methods tr{break-inside:avoid}
 }
+
+@media(min-width:701px) and (max-width:970px){nav a[href="/"]{font-size:0;gap:0}nav a[href="/"] svg{display:block}}
+@media(max-width:700px){nav a[href="/"]{font-size:0;gap:0}nav a[href="/"] svg{display:block;width:17px}}
+@media(max-width:360px){nav a{font-size:11px}}
+/* Khi mở URL chứa tên tab, giữ tiêu đề và thanh chuyển tab trong khung nhìn. */
+main.wrap > section[id]{scroll-margin-top:100vh}

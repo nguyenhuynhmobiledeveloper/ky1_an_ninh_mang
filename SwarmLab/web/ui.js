@@ -1,6 +1,7 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const paths = {
+  home:'M3 10 12 3 21 10v11h-6v-7H9v7H3z',
   script:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3',
   printer:'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z',
   network:'M12 7v5m-7 4v-4h14v4M9 2h6v5H9zM2 16h6v5H2zm14 0h6v5h-6z',
@@ -596,7 +597,7 @@ function route(replay){
   playback(false);expand(false);version++;
   page=location.hash.slice(1);
   if(!['simulation','scenarios','compare','theory'].includes(page))page='simulation';
-  document.querySelectorAll('nav a').forEach(el=>{
+  document.querySelectorAll('nav a[href^="#"]').forEach(el=>{
     const active=el.hash==='#'+page;
     el.classList.toggle('current',active);
     $(el.hash.slice(1)).hidden=!active;

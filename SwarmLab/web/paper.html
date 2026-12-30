@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Demo bài báo 3 · Vận chuyển phối hợp</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/transport.css">
+  <script defer src="/paper.js"></script>
+</head>
+<body class="paper">
+<header><div class="wrap bar">
+  <a class="brand" href="/"><img src="/mark.svg" alt="">SwarmLab</a>
+  <nav>
+    <a href="/" aria-label="Trang chủ">← Trang chủ</a>
+    <a href="#demo">Mô phỏng</a>
+    <a href="#experiments">Thí nghiệm</a>
+    <a href="#method">Nguyên lý</a>
+  </nav>
+  <span class="status" id="status">Đang tính toán</span>
+</div></header>
+<main class="wrap">
+  <div class="intro">
+    <div>
+      <a class="reference" target="_blank" rel="noopener" href="https://www.mdpi.com/2218-6581/15/1/4">Bài báo 3 · Liu &amp; Miah · Robotics 2026 ↗</a>
+      <h1 id="heading">Phối hợp vận chuyển khi mất liên lạc</h1>
+      <p id="summary">R0 dẫn đường. R1 và R2 cùng giữ kiện hàng và đưa tới cờ đích.</p>
+    </div>
+    <button class="btn" id="download" disabled>↓ Xuất CSV</button>
+  </div>
+  <div role="alert" id="alert" hidden>Không tải được thí nghiệm. Kiểm tra máy chủ và thử lại. <button id="retry">Thử lại</button></div>
+  <section id="demo">
+    <div class="warehouse">
+      <article id="stage" class="card stage">
+        <div class="floor">
+          <div class="sceneTop">
+            <span id="phase" class="chip">Sẵn sàng</span>
+            <span id="notice" class="chip" hidden></span>
+            <button class="square" id="zoom" title="Phóng to" aria-label="Phóng to">⛶</button>
+          </div>
+          <canvas id="board" aria-label="Bản đồ ba robot mang hàng qua vật cản"></canvas>
+          <div class="mapKey"><span id="routeKey">Đường A*</span><span>Quỹ đạo hàng</span><span>R0 dẫn đường</span><span>R1, R2 chở hàng</span></div>
+        </div>
+        <div class="transport">
+          <button class="btn primary" id="play" disabled>▶ Bắt đầu</button>
+          <button class="square" id="reset" title="Về đầu" aria-label="Về đầu">↺</button>
+          <output id="time">0,00 s</output>
+          <input id="seek" type="range" min="0" max="1" value="0" aria-label="Thời gian mô phỏng">
+          <span id="end"></span>
+          <label class="select speed"><select id="speed" aria-label="Tốc độ phát">
+            <option value="0.25">0,25×</option><option value="0.5">0,5×</option><option value="1">1×</option>
+            <option value="2">2×</option><option value="4" selected>4×</option><option value="8">8×</option>
+          </select></label>
+        </div>
+      </article>
+      <aside class="card setup">
+        <div class="setupBlock">
+          <div class="row"><label for="trial">Cấu hình thí nghiệm</label><a href="#experiments">So sánh →</a></div>
+          <div class="select"><select id="trial" aria-label="Chọn một trong 12 thí nghiệm"></select></div>
+          <div class="row params"><span>Xác suất ngắt <b id="prob">—</b></span><span>Thời lượng <b id="duration">—</b></span></div>
+        </div>
+        <div class="setupBlock">
+          <div class="row"><h2>Mạng truyền thông</h2><strong id="links"></strong></div>
+          <svg id="topology" viewBox="0 0 300 128" role="img" aria-label="Đồ thị có hướng, vòng kèm một cạnh ngược">
+            <defs>
+              <marker id="arrow" orient="auto" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9"><path d="M0 0 8 4 0 8Z" fill="#128d83"/></marker>
+              <marker id="cross" orient="auto" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9"><path d="M0 0 8 4 0 8Z" fill="#de4356"/></marker>
+            </defs>
+            <g id="channels">
+              <path d="M131 41L70 86"/><path d="M74 94H226"/><path d="M230 86L169 41"/><path d="M226 107H74"/>
+            </g>
+            <g id="nodes">
+              <circle cx="150" cy="27" r="20"/><circle cx="49" cy="100" r="20"/><circle cx="251" cy="100" r="20"/>
+              <text x="150" y="32">R0</text><text x="49" y="105">R1</text><text x="251" y="105">R2</text>
+            </g>
+          </svg>
+          <div id="linkDetail"></div>
+        </div>
+        <div class="setupBlock">
+          <h2>Điều khiển từng robot</h2>
+          <div id="modes"></div>
+          <p id="explain"></p>
+          <div class="jumpRow">
+            <button class="btn" id="nextLoss" disabled>Ngắt kế tiếp</button>
+            <button class="btn" id="peak" disabled>Sai số lớn nhất</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+    <div class="paperCharts">
+      <article class="card plotBox">
+        <div class="row"><h2>Sai số đội hình e(t)</h2><b id="err">—</b></div>
+        <p id="errors"></p>
+        <canvas id="chart" aria-label="Sai số chuẩn hóa của đội hình"></canvas>
+      </article>
+      <article class="card plotBox">
+        <div class="row"><h2>Sai lệch khoảng cách từng cặp</h2><span>m</span></div>
+        <div id="pairKey"><span>R0–R1</span><span>R0–R2</span><span>R1–R2</span></div>
+        <canvas id="pairs" aria-label="Sai lệch khoảng cách ba cặp robot theo thời gian"></canvas>
+      </article>
+    </div>
+    <p class="paperNote">Bấm lên biểu đồ để tua. Vạch đỏ dưới biểu đồ đánh dấu lúc có liên kết bị ngắt. Các đường biểu diễn toàn bộ lượt mô phỏng Python 2D.</p>
+    <article class="card findings">
+      <h2 id="trialTitle">Kết quả thí nghiệm</h2>
+      <dl>
+        <dt>Điều kiện</dt><dd id="conditions"></dd>
+        <dt>Quá trình</dt><dd id="process"></dd>
+        <dt>Kết quả</dt><dd id="outcome"></dd>
+        <dt>Kết luận</dt><dd id="conclusion"></dd>
+      </dl>
+      <a href="#experiments">Đối chiếu với số liệu trong bài báo →</a>
+    </article>
+  </section>
+  <section id="experiments" hidden>
+    <div class="card experimentList">
+      <h2>Kho hàng · 10 cấu hình của Bảng 4</h2>
+      <p>Ba robot đa hướng kiểu YouBot. Thuật toán A* tìm đường cho tâm kiện hàng giữa các vách ngăn. Thí nghiệm 9 là trường hợp minh họa ở Hình 8 và 9.</p>
+      <div id="labRuns" class="scroll"></div>
+      <h2>Bám vạch · 2 cấu hình của Bảng 5</h2>
+      <p>Đế vi sai kiểu Romi bám đường định trước vòng qua chướng ngại. Cột bài báo là số đo trên robot thật. Cột Python là mô phỏng lại bằng động học 2D.</p>
+      <div id="lineRuns" class="scroll"></div>
+      <p><strong>Đọc kết quả.</strong> t<sub>f</sub> là thời gian đưa hàng tới đích. Hai cột sai số ghi trung bình và cực đại của e(t), không có đơn vị. Bấm ▶ để mở đúng cấu hình. Bảng 5 của bài báo ghi cực đại 0,046 thấp hơn trung bình 0,069 ở thí nghiệm 11. Hai số này được giữ nguyên và đánh dấu để đối chiếu.</p>
+      <p>Nguồn số liệu đối chiếu · <a href="https://www.mdpi.com/2218-6581/15/1/4#sec6-robotics-15-00004" target="_blank" rel="noopener">Liu &amp; Miah, Bảng 4 và 5</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Bảng được trình bày lại bằng tiếng Việt. Kết quả Python được tính độc lập.</p>
+    </div>
+  </section>
+  <section id="method" hidden>
+    <article class="card paperText">
+      <h2>Nhiệm vụ vận chuyển phối hợp</h2>
+      <p><a href="https://doi.org/10.3390/robotics15010004" target="_blank" rel="noopener">Decentralized Multi-Cobot Navigation Under Intermittent Communication</a> của Zuguang Liu và Md Suruz Miah nghiên cứu cách ba robot phối hợp chở một vật khi kết nối không liên tục. R0 khảo sát và dẫn đường. R1 và R2 giữ hàng ở hai bên. Mục tiêu là đưa hàng tới đích, đồng thời hạn chế biến dạng đội hình.</p>
+      <h2>1. Lập đường đi · Mục 5.1 và Hình 8</h2>
+      <p>Bản đồ kho được dựng lại theo Hình 8, xoay 90° để phù hợp màn hình ngang. Đường đứt là đường A* cho tâm kiện hàng. Mỗi ô lưới rộng 0,1 m. A* xét tám hướng, cộng chi phí quãng đường đã đi với khoảng cách thẳng còn lại. Chương trình loại các ô quá gần vách để dành chỗ cho cả đoàn và chỉ nối tắt nếu đoạn mới vẫn đủ rộng.</p>
+      <p>Hai lượt Romi dựa trên Hình 10 và 12 dùng đường cong màu đen định trước cho R0 để vòng qua vạch cản màu xanh. Đường cam trong cả hai mô hình là quỹ đạo thực tế của tâm hàng, tính từ trung điểm R1 và R2.</p>
+      <h2>2. Liên lạc ngang hàng · Hình 3c và 7</h2>
+      <p>Mỗi robot lưu vị trí, hướng, vận tốc và thời điểm cập nhật gần nhất của từng thành viên. Bản tin đi theo vòng <strong>R0 → R1 → R2 → R0</strong> và có thêm đường R2 → R1. Mỗi bước, dữ liệu đi tối đa một cạnh. Ví dụ, R2 nhận trạng thái của R0 qua R1. Mỗi robot chỉ dùng dữ liệu có trong bộ nhớ cục bộ để ra lệnh.</p>
+      <p>Đồ thị có ma trận Laplacian L = D − A. Khi một cạnh bị ngắt, phần tử tương ứng trong A bằng 0 và bậc của đỉnh thay đổi. Trong mô hình vận chuyển, cấu trúc mạng quyết định dữ liệu nào có thể truyền tới từng robot. Bộ điều khiển PI ở mục 5.3 dùng dữ liệu đó để bám đội hình. Trong <a href="/swarm#theory">SwarmLab</a>, luật Laplacian tác động trực tiếp lên các tâm ảo để tạo đa giác.</p>
+      <figure class="networks">
+        <figcaption>Bốn cấu trúc mạng trong Hình 3 và Bảng 3</figcaption>
+        <div id="networkTypes"></div>
+        <p>Đồ thị đầy đủ cần 6 chiều truyền. Mạng vòng chỉ có 3 chiều. Mạng vòng có cạnh ngược bổ sung chiều R2 → R1, cho phép hai robot chở hàng trao đổi trực tiếp hai chiều. Đây là cấu trúc dùng trong phần mô phỏng kho. Mạng sao chuyển dữ liệu giữa hai robot chở hàng qua R0.</p>
+        <p>Theo <a target="_blank" rel="noopener" href="https://www.mdpi.com/2218-6581/15/1/4#sec3-robotics-15-00004">Bảng 3</a>, mạng vòng có cạnh ngược hội tụ nhanh hơn mạng vòng đơn và cần ít liên kết hơn mạng đầy đủ. Đây là so sánh về đồng thuận trên đồ thị. Thời gian giao hàng còn phụ thuộc vào tuyến đường, vận tốc và lịch gián đoạn.</p>
+      </figure>
+      <h2>3. Mất liên lạc · Thuật toán 1</h2>
+      <ol>
+        <li>Robot thử nối lại ở từng bước. Khi thiếu cập nhật, robot dùng chuyển động bánh xe để ước lượng vị trí của chính nó.</li>
+        <li>Với robot khác, vị trí dự đoán bằng vị trí nhận được gần nhất cộng vận tốc gần nhất nhân thời gian đã trôi qua. Đây là phương pháp định vị suy tính (dead reckoning).</li>
+        <li>Nếu khoảng cách dự đoán dưới ngưỡng ε, robot dừng. Nếu vẫn đủ khoảng cách, robot giữ lệnh vận tốc cũ. Khi có dữ liệu trở lại, robot chuyển về PI.</li>
+      </ol>
+      <p>Đường đỏ trên sơ đồ cho biết một liên kết bị ngắt. Nếu robot vẫn nhận được thông tin cần thiết qua đường khác, bộ điều khiển PI tiếp tục hoạt động. Khi có robot dự đoán, bảng điều khiển hiển thị khoảng cách nhỏ nhất mà các robot ở chế độ dự phòng ước tính và so sánh với ε. Nút <strong>Ngắt kế tiếp</strong> đưa tới một lần gián đoạn. Chọn tốc độ 0,25× để quan sát quá trình phục hồi.</p>
+      <h2>4. Điều khiển chuyển động · Mục 4 và 5.3</h2>
+      <p>R0 bám các điểm tham chiếu dọc tuyến, dịch trước tâm hàng theo trục x. R1 và R2 cần giữ các vectơ tương đối rᵢ đã xác định ở thời điểm đầu. Hướng tham chiếu của mỗi robot chở hàng là hướng R0.</p>
+      <div class="equation">rᵢ = pᵢ(0) − p₀(0) &nbsp; • &nbsp; pᵢ<sup>ref</sup>(t) = p₀(t) + rᵢ</div>
+      <div class="equation">Δqᵢ = qᵢ<sup>ref</sup> − qᵢ &nbsp; • &nbsp; vᵢ = Kₚ Δqᵢ + Kᵢ ∫ Δqᵢ dt</div>
+      <p>Thành phần tỉ lệ P phản ứng với sai lệch hiện tại. Thành phần tích phân I bù sai lệch tích lũy. Đế đa hướng quy đổi lệnh thành vận tốc bốn bánh Mecanum. Đế vi sai điều chỉnh tốc độ hai bánh để bám hướng vận tốc yêu cầu.</p>
+      <h2>5. Đo sai số · Công thức (1) và Hình 9</h2>
+      <div class="equation">eᵢⱼ = | ‖pᵢ − pⱼ‖ − ρᵢⱼ |<br>e(t) = (e₀₁ + e₀₂ + e₁₂) / (ρ₀₁ + ρ₀₂ + ρ₁₂)</div>
+      <p>ρᵢⱼ là khoảng cách ban đầu của cặp robot. eᵢⱼ tính bằng mét. e(t) là tỉ số không có đơn vị. Cả ba cặp đều được đo kể cả khi mất liên lạc. Chương trình lấy trung bình và cực đại trên các mẫu trước khi tâm hàng chạm vùng đích.</p>
+      <h2>Phạm vi tái dựng</h2>
+      <p>Đây là bản cài đặt Python theo mô tả của bài báo. Bản đồ, kích thước, tham số PI, tốc độ và lịch ngẫu nhiên do demo lựa chọn. Sau 0,5 giây trao đổi ban đầu, cứ mỗi 0,5 giây chương trình xét xác suất ngắt từng cạnh đang hoạt động trong kho hoặc ngắt nhận theo từng robot ở bài bám vạch. Thời gian ngắt đặt theo từng thí nghiệm. Hạt giống 42 cho phép chạy lại cùng điều kiện.</p>
+      <p>Mô hình giả định bản đồ có sẵn, encoder lý tưởng, tay kẹp giữ hàng và không có trượt bánh. Chương trình không chạy SLAM, CoppeliaSim, MQTT hay robot vật lý. Thời gian và sai số có thể khác kết quả công bố. <a href="#experiments">Đối chiếu từng thí nghiệm →</a></p>
+    </article>
+  </section>
+</main>
+</body>
+</html>
