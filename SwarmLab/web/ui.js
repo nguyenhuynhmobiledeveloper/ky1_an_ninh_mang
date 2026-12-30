@@ -1,0 +1,422 @@
+"use strict";
+const $ = id => document.getElementById(id);
+const paths = {
+  network:'M12 7v5m-7 4v-4h14v4M9 2h6v5H9zM2 16h6v5H2zm14 0h6v5h-6z',
+  chart:'M3 3v18h18M8 16v-5m5 5V5m5 11V8',
+  book:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
+  download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  sliders:'M3 6h9m4 0h5M3 12h4m4 0h10M3 18h11m4 0h3 M12 4h4v4h-4zM7 10h4v4H7zm7 6h4v4h-4z',
+  reset:'M3 4v6h6M3.5 10A9 9 0 1 1 6 19',
+  play:'M5 3 21 12 5 21Z', pause:'M5 4h4v16H5zM15 4h4v16h-4z',
+  expand:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
+  shrink:'M9 4v5H4m11-5v5h5M4 15h5v5m6 0v-5h5',
+  wifi:'M2 2l20 20M3 8q1.3-1 2.8-1.6M10 5q6-1 12 3m-2.8 4q-1.5-1.4-4-2M6 12q2-1.6 4-2m-1 6q3-2.5 6 0M12 20h.01',
+  shield:'M12 2 3.5 6v5q0 7 8.5 11 8.5-4 8.5-11V6zM8.5 12l2.5 2.5 5-5',
+  activity:'M2 12h5l3-9 4 18 3-9h5',
+  distance:'M2 5v14M22 5v14M5 12h14m-4-4 4 4-4 4M9 8l-4 4 4 4',
+  info:'M22 12A10 10 0 1 0 2 12a10 10 0 0 0 20 0M12 11v5m0-9v.2'
+};
+function icon(key) {
+  const fill = ['play','pause'].includes(key) ? 'currentColor' : 'none';
+  return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="'+fill+'" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>';
+}
+document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
+$('export').setAttribute('aria-label','Xuất CSV');
+
+const scenarios = [
+  {loss:0,dos:false,safety:true,color:'#315eeb'},
+  {loss:30,dos:false,safety:true,color:'#8455db'},
+  {loss:0,dos:true,safety:false,color:'#ed4856'},
+  {loss:0,dos:true,safety:true,color:'#079c76'}
+];
+const nameOf = k => $('preset').options[k].text;
+let sim, cases, page, version=0, playing=false, seconds=0, lastTime, animation;
+const indexAt = () => Math.min(sim.frames.length-1, Math.floor(seconds*sim.fps + 1e-7));
+const frame = () => sim.frames[indexAt()];
+const TAU = 2*Math.PI;
+const blue='#3264ef', red='#ef4854', green='#059974', purple='#8956dd';
+
+function surface(canvas) {
+  const w=canvas.clientWidth, h=canvas.clientHeight, d=window.devicePixelRatio || 1;
+  const width=Math.round(w*d), height=Math.round(h*d);
+  if(canvas.width!==width || canvas.height!==height){
+    canvas.width=width; canvas.height=height;
+  }
+  const c=canvas.getContext('2d');
+  c.setTransform(d,0,0,d,0,0);
+  c.clearRect(0,0,w,h);
+  c.lineCap='round'; c.lineJoin='round';
+  return [c,w,h];
+}
+function stroke(c,x,y,a,b,color,width=1,dash=[]){
+  c.beginPath(); c.moveTo(x,y); c.lineTo(a,b);
+  c.lineWidth=width; c.strokeStyle=color; c.setLineDash(dash); c.stroke(); c.setLineDash([]);
+}
+function disk(c,x,y,r,fill,border,width=1){
+  c.beginPath(); c.arc(x,y,r,0,TAU);
+  if(fill){ c.fillStyle=fill; c.fill(); }
+  if(border){ c.strokeStyle=border; c.lineWidth=width; c.stroke(); }
+}
+function box(c,x,y,w,h,r,fill,border){
+  c.beginPath();
+  if(c.roundRect)c.roundRect(x,y,w,h,r);
+  else c.rect(x,y,w,h);
+  c.fillStyle=fill; c.fill();
+  if(border){ c.strokeStyle=border; c.lineWidth=1; c.stroke(); }
+}
+function grid(c,w,h,ox,oy,scale){
+  const step=scale/2;
+  for(let i=-Math.ceil(ox/step);i*step<w-ox;i++){
+    const x=ox+i*step;
+    stroke(c,x,0,x,h,i%2?'#e6eefb':'#dae6f8',.8);
+    if(i%4===0){
+      for(let y=oy%(4*step);y<h;y+=4*step){
+        stroke(c,x-3,y,x+3,y,'#adc4e5'); stroke(c,x,y-3,x,y+3,'#adc4e5');
+      }
+    }
+  }
+  for(let j=-Math.ceil(oy/step);j*step<h-oy;j++){
+    stroke(c,0,oy+j*step,w,oy+j*step,j%2?'#e6eefb':'#dae6f8',.8);
+  }
+}
+function rover(c,x,y,angle,size,danger,isolated,moving){
+  c.save(); c.translate(x,y); c.rotate(angle); c.scale(size,size);
+  const accent=danger?red:blue;
+  c.shadowColor='#15387b42'; c.shadowBlur=8; c.shadowOffsetY=4;
+  box(c,-16,-16,32,32,9,'#16264c'); c.shadowColor='transparent';
+  for (const yy of [-18,11]){
+    box(c,-15,yy,30,7,2.8,'#182943');
+    for(let j=-11;j<=12;j+=4)stroke(c,j,yy+1,j,yy+6,'#506480',1.7);
+  }
+  box(c,-18,-13,36,26,7,'#dce7fc','#48659a');
+  box(c,-17,-12,34,22,6,'#ffffff');
+  const grad=c.createLinearGradient(-10,-10,9,10);
+  grad.addColorStop(0,danger?'#ff7981':'#6099ff');grad.addColorStop(1,danger?'#d7293b':'#204ad8');
+  box(c,-15,-10,29,20,5,grad);
+  box(c,12,-7,4,14,2,'#142851');
+  for(const yy of [-5,3])box(c,13,yy,2,2,1,'#54ffec');
+  for(const yy of [-7,3])box(c,-17,yy,2,4,1,'#ff7b5a');
+  disk(c,-2,0,8,'#18306c','#a9d4ff');
+  disk(c,-2,0,6.4,'#f4faff');
+  disk(c,-2,0,4.2,isolated?red:accent);
+  disk(c,-3,-1,1.3,'#ffffffb8');
+  if(moving){
+    c.fillStyle=accent;c.beginPath();c.moveTo(29,0);c.lineTo(21,-5);c.lineTo(21,5);c.closePath();c.fill();
+  }
+  c.restore();
+}
+function drawMap(){
+  const [c,w,h]=surface($('field')), k=indexAt(), f=frame();
+  const a=sim.frames[Math.min(k+1,sim.frames.length-1)];
+  const b=sim.frames[Math.max(0,k-1)];
+  const mix=seconds*sim.fps-k;
+  const scale=Math.min((w-30)/12.9,(h-96)/6.55);
+  const ox=w/2,oy=h/2+5;
+  const size=Math.min(1.35,Math.max(.48,scale/59));
+  $('ruler').style.width=scale+'px';
+  grid(c,w,h,ox,oy,scale);
+  const points=f.p.map(([x,y],i)=>[ox+(x+(a.p[i][0]-x)*mix)*scale,oy+(y+(a.p[i][1]-y)*mix)*scale]);
+  const dangerous=points.map(([x,y],i)=>points.some(([u,v],j)=>i!==j&&Math.hypot(x-u,y-v)<sim.safe*scale));
+  const isolated=points.map((p,i)=>sim.edges.every((edge,j)=>!edge.includes(i)||f.links[j]!==0));
+  if($('trails').checked){
+    points.forEach(([x,y],i)=>{
+      c.beginPath();
+      for(let t=Math.max(0,k-100);t<=k;t++){
+        const [u,v]=sim.frames[t].p[i];
+        c.lineTo(ox+u*scale,oy+v*scale);
+      }
+      c.lineTo(x,y); c.strokeStyle='#377df54d';c.lineWidth=3;c.stroke();
+    });
+  }
+  const crosses=[];
+  sim.edges.forEach(([i,j],id)=>{
+    const [x,y]=points[i],[u,v]=points[j],state=f.links[id];
+    stroke(c,x,y,u,v,[blue+'c4','#8899b1',red][state],state===2?2:1.8,state?[7,6]:[]);
+    if(state===2 && Math.hypot(x-u,y-v)>55*size)crosses.push([(x+u)/2,(y+v)/2]);
+    if(!state){
+      const z=((seconds*.52+id*.31)%1);
+      disk(c,x+(u-x)*z,y+(v-y)*z,3.3,'#fff',blue,1.8);
+    }
+  });
+  for(const [x,y] of crosses){
+    disk(c,x,y,9,'#fff',red,1.6);
+    stroke(c,x-3,y-3,x+3,y+3,red,1.9);stroke(c,x-3,y+3,x+3,y-3,red,1.9);
+  }
+  if($('rings').checked){
+    points.forEach(([x,y],i)=>{
+      const color=dangerous[i]?red:blue;
+      c.setLineDash([4,3]);
+      disk(c,x,y,scale*(sim.sense ?? 1.25)/2,color+'10',color+'91',1.2);
+      c.setLineDash([]);
+      disk(c,x,y,scale*sim.safe/2,color+'21',color+'80',1.2);
+    });
+  }
+  const labels=[];
+  points.forEach(([x,y],i)=>{
+    let vx=a.p[i][0]-b.p[i][0],vy=a.p[i][1]-b.p[i][1];
+    const moving=Math.hypot(vx,vy)>0.0001;
+    if(!moving){vx=ox-x;vy=oy-y}
+    rover(c,x,y,Math.atan2(vy,vx),size,dangerous[i],isolated[i],moving);
+    // Ưu tiên đặt tên phía trên, tránh che các robot khác.
+    const wide=w>580, dh=wide?21:16,dw=(i===9?37:30)*(wide?1:.78);
+    for(const dir of [-1,1,0,2]){
+      const offset=Math.max(23*size,scale*(sim.sense ?? 1.25)/2)+dh/2+3;
+      const cx=x+(dir===0?-1:dir===2?1:0)*(offset+6);
+      const cy=y+(Math.abs(dir)===1?dir*offset:0);
+      if((cy<56 && (cx<275 || cx>w-65)) || (cy>h-39 && cx<425))continue;
+      if(cx<dw/2 || cx>w-dw/2 || cy<dh/2 || cy>h-dh/2)continue;
+      if(labels.some(l=>Math.abs(l.cx-cx)<dw+2 && Math.abs(l.cy-cy)<dh+2))continue;
+      if(points.some(([px,py],j)=>i!==j&&Math.abs(px-cx)<dw/2+18*size&&Math.abs(py-cy)<dh/2+18*size))continue;
+      labels.push({cx,cy,dw,dh,i});break;
+    }
+  });
+  for(const {cx,cy,dw,dh,i} of labels){
+    const warning=dangerous[i]||isolated[i];
+    box(c,cx-dw/2,cy-dh/2,dw,dh,6,warning?'#ffedef':'#fff',warning?'#ffc6cd':'#c4d6f3');
+    c.font='bold '+(w>580?12:10)+'px Arial';c.textAlign='center';c.textBaseline='middle';
+    c.fillStyle=warning?'#ca263a':'#234993';c.fillText('R'+(i+1),cx,cy+.7);
+  }
+  const event=$('event');
+  const nearest=f.distance<sim.safe?pairName(f):'';
+  event.classList.toggle('ok',f.error<=sim.tol && f.distance>=sim.safe);
+  const target=isolated.findIndex((yes,i)=>yes&&sim.edges.some((e,j)=>e.includes(i)&&f.links[j]===2));
+  event.textContent=f.distance<sim.safe?'Cảnh báo · '+nearest+' < '+sim.safe.toFixed(2)+' m':
+    f.error<=sim.tol?'Đạt ngưỡng':target>=0?'DoS · R'+(target+1)+' bị cô lập':
+    f.links.includes(1)?f.links.filter(v=>v===1).length+' liên kết mất gói':'';
+}
+
+function pairName(f){
+  let min=Infinity,names;
+  for(let i=0;i<f.p.length;i++){
+    for(let j=i+1;j<f.p.length;j++){
+      const distance=Math.hypot(f.p[i][0]-f.p[j][0],f.p[i][1]-f.p[j][1]);
+      if(distance<min){
+        min=distance;names='R'+(i+1)+'–R'+(j+1);
+      }
+    }
+  }
+  return names;
+}
+const value=(f,key)=>key==='active'?f.links.filter(v=>v===0).length:f[key];
+function plot(id,key,runs,colors,threshold){
+  const [c,w,h]=surface($(id));
+  const compact=runs.length===1, duration=runs[0].duration;
+  const left=25,right=w-12,bottom=h-21,top=9;
+  const max=Math.ceil(Math.max(...runs.map(r=>key==='active'?r.edges.length:Math.max(...r.frames.map(f=>f[key])))));
+  const X=t=>left+(right-left)*t/duration,Y=v=>bottom-v/max*(bottom-top);
+  c.font='11px Arial';c.textBaseline='middle';c.textAlign='right';
+  for(const v of [0,key==='active'?Math.floor(max/2):max/2,max]){
+    stroke(c,left,Y(v),right,Y(v),'#e5ebf4',1,[4,4]);
+    c.fillStyle='#7987a1';c.fillText(v.toString(),left-6,Y(v));
+  }
+  c.textAlign='center';
+  for(let t=0;t<=duration;t+=6)c.fillText(t+'s',X(t),h-7);
+  if(threshold){
+    stroke(c,left,Y(threshold),right,Y(threshold),red+'ad',1.3,[4,4]);
+  }
+  runs.forEach((run,i)=>{
+    const color=colors[i];
+    c.beginPath();
+    let prev;
+    for(const f of run.frames){
+      const v=value(f,key);
+      if(key==='active'&&prev!==undefined&&prev!==v)c.lineTo(X(f.t),Y(prev));
+      c.lineTo(X(f.t),Y(v));prev=v;
+    }
+    c.strokeStyle=color; c.lineWidth=2.1;c.stroke();
+    if(compact){
+      c.lineTo(right,bottom);c.lineTo(left,bottom);c.closePath();
+      const fill=c.createLinearGradient(0,top,0,bottom);
+      fill.addColorStop(0,color+'2b');fill.addColorStop(1,color+'06');
+      c.fillStyle=fill;c.fill();
+      const x=X(seconds), y=Y(value(frame(),key));
+      stroke(c,x,top,x,bottom,color+'75',1.2,[3,3]);disk(c,x,y,4.5,color,'white',1.6);
+    }
+  });
+}
+function fillRange(el){
+  el.style.setProperty('--fill',100*(el.value-el.min)/(el.max-el.min)+'%');
+}
+function updateSliders(){
+  for(const id of ['count','loss']){
+    $(id+'Out').textContent=$(id).value+(id==='loss'?'%':'');
+    fillRange($(id));
+  }
+}
+function render(){
+  if(!sim || page!=='simulation')return;
+  const f=frame();
+  $('time').textContent=seconds.toFixed(2)+' s';
+  $('phase').textContent=playing?'Đang chạy':seconds===0?'Sẵn sàng':seconds>=sim.duration?'Hoàn tất':'Tạm dừng';
+  $('seek').value=indexAt();fillRange($('seek'));
+  drawMap();
+  const active=value(f,'active');
+  $('error').textContent=f.error.toFixed(2);
+  $('distance').textContent=f.distance.toFixed(2);
+  $('distance').style.color=f.distance<sim.safe?red:'';
+  $('distanceNote').textContent=f.distance<sim.safe?'Vi phạm ngưỡng':'An toàn ≥ '+sim.safe.toFixed(2)+' m';
+  $('active').textContent=active;
+  $('total').textContent='/ '+sim.edges.length;
+  $('activeNote').textContent=(100*active/sim.edges.length).toFixed(1)+'% khả dụng';
+  plot('errorPlot','error',[sim],[blue],sim.tol);
+  plot('distancePlot','distance',[sim],[green],sim.safe);
+  plot('activePlot','active',[sim],[purple]);
+}
+function playback(run){
+  cancelAnimationFrame(animation);
+  playing=run && !!sim && page==='simulation';
+  if(playing && seconds>=sim.duration)seconds=0;
+  const end=sim&&seconds>=sim.duration;
+  $('play').innerHTML=playing?icon('pause')+'Tạm dừng':icon('play')+(end?'Phát lại':seconds?'Tiếp tục':'Bắt đầu');
+  render();
+  if(playing){lastTime=performance.now();animation=requestAnimationFrame(advance)}
+}
+function advance(now){
+  seconds=Math.min(sim.duration,seconds+Math.min(Math.max(0,now-lastTime),200)*.001*Number($('speed').value));
+  lastTime=now;
+  if(seconds>=sim.duration){playback(false);return}
+  render();animation=requestAnimationFrame(advance);
+}
+function jump(t){if(!sim)return;seconds=Math.min(sim.duration,Math.max(0,t));playback(false)}
+$('play').onclick=()=>playback(!playing);
+$('reset').onclick=()=>jump(0);
+$('seek').oninput=()=>{if(sim)jump(Number($('seek').value)/sim.fps)};
+for(const el of document.querySelectorAll('.metrics canvas')){
+  el.onclick=e=>{if(sim)jump(sim.duration*(e.offsetX-25)/(el.clientWidth-37))};
+}
+$('rings').onchange=$('trails').onchange=render;
+function expand(on){
+  $('stage').classList.toggle('full',on);
+  $('expand').innerHTML=icon(on?'shrink':'expand');
+  $('expand').title=on?'Thu nhỏ':'Phóng to mô phỏng';
+  $('expand').setAttribute('aria-label',$('expand').title);
+  document.body.style.overflow=on?'hidden':'';
+  render();
+}
+$('expand').onclick=()=>expand(!$('stage').classList.contains('full'));
+window.onkeydown=e=>{
+  if(e.key==='Escape')expand(false);
+  if(page==='simulation'&&e.code==='Space'&&e.target===document.body){
+    e.preventDefault();$('play').click();
+  }
+};
+function settings(){
+  return {n:+$('count').value,loss:+$('loss').value,dos:$('dos').checked,safety:$('safety').checked};
+}
+async function getRun({n,loss,dos,safety}){
+  const query=new URLSearchParams({n,loss,dos:+dos,safety:+safety});
+  const response=await fetch('/api/simulate?'+query);
+  if(!response.ok)throw Error('HTTP '+response.status);
+  return response.json();
+}
+function state(busy,error=false){
+  $('status').classList.toggle('online',!busy&&!error);
+  $('status').textContent=error?'Lỗi kết nối':busy?'Đang tính toán':'Đã kết nối';
+  $('alert').hidden=!error;
+  $('closest').disabled=$('export').disabled=$('play').disabled=busy||error;
+}
+async function loadRun({restart=false,autoplay=playing}={}){
+  const request=++version, cfg=settings();
+  playback(false);
+  state(true);
+  const preset=scenarios.findIndex(s=>s.dos===cfg.dos&&s.safety===cfg.safety&&s.loss===cfg.loss);
+  $('preset').selectedIndex=preset<0?4:preset;
+  try{
+    const data=await getRun(cfg);
+    if(request!==version)return;
+    sim=data;if(restart)seconds=0;
+    const closest=sim.frames.find(f=>f.distance===sim.summary.minimum);
+    $('closest').innerHTML=icon('distance')+'Xem lúc gần nhất · '+pairName(closest)+' · '+closest.distance.toFixed(3)+' m tại '+closest.t.toFixed(2)+' s';
+    $('closest').classList.toggle('warn',closest.distance<sim.safe);
+    $('closest').onclick=()=>{jump(closest.t);$('stage').scrollIntoView({block:'nearest'})};
+    $('seek').max=sim.frames.length-1;
+    $('end').textContent=sim.duration+' s';
+    state(false);playback(autoplay);
+  }catch(e){if(request===version)state(false,true)}
+}
+function choose(k,autoplay=false){
+  const s=scenarios[k];
+  $('loss').value=s.loss;$('dos').checked=s.dos;$('safety').checked=s.safety;
+  updateSliders();loadRun({restart:true,autoplay});
+}
+$('preset').onchange=()=>choose($('preset').selectedIndex,playing);
+$('defaults').onclick=()=>{
+  $('count').value=6;$('rings').checked=$('trails').checked=true;$('speed').value=1;choose(3);
+};
+$('count').oninput=$('loss').oninput=updateSliders;
+for(const id of ['safety','dos','loss','count'])$(id).onchange=()=>loadRun({restart:id==='count'});
+
+function comparePlots(){
+  if(!cases)return;
+  const colors=scenarios.map(s=>s.color);
+  plot('compareError','error',cases,colors,cases[0].tol);
+  plot('compareDistance','distance',cases,colors,cases[0].safe);
+}
+async function compare(){
+  const request=++version,n=+$('count').value;
+  state(true);$('sample').textContent=n+' robot · Mất gói ngẫu nhiên ở ca 2 là 30%';
+  try{
+    const data=await Promise.all(scenarios.map(s=>getRun({...s,n})));
+    if(request!==version)return;
+    cases=data;
+    $('rows').innerHTML=cases.map(({summary:s,safe},k)=>
+      '<tr><td><b style="background:'+scenarios[k].color+'"></b>'+nameOf(k)+'</td>'+
+      '<td>'+(100*s.availability).toFixed(1)+'%</td><td>'+(s.settled===null?'Chưa đạt':s.settled.toFixed(2)+' s')+'</td>'+
+      '<td>'+s.final.toFixed(3)+' m</td><td style="color:'+(s.minimum<safe?red:green)+'">'+s.minimum.toFixed(3)+' m</td>'+
+      '<td>'+s.unsafe.toFixed(2)+' s</td><td><button aria-label="Phát '+nameOf(k)+'">'+icon('play')+'</button></td></tr>').join('');
+    $('rows').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
+      history.pushState(null,'','#simulation');route(i);
+    });
+    comparePlots();state(false);
+  }catch(e){if(request===version)state(false,true)}
+}
+function route(replay){
+  playback(false);expand(false);version++;
+  page=location.hash.slice(1);
+  if(!['simulation','compare','theory'].includes(page))page='simulation';
+  document.querySelectorAll('nav a').forEach(el=>{
+    const active=el.hash==='#'+page;
+    el.classList.toggle('current',active);
+    $(el.hash.slice(1)).hidden=!active;
+  });
+  const titles={
+    simulation:['Đồng thuận mạng đa robot','Phối hợp an toàn khi truyền thông gián đoạn và chịu tác động của DoS.'],
+    compare:['So sánh kịch bản','Bốn thử nghiệm trên cùng đội hình và vị trí ban đầu.'],
+    theory:['Nguyên lý mô phỏng','Mô hình chuyển động, gián đoạn truyền thông và giới hạn an toàn.']
+  };
+  [$('title').textContent,$('subtitle').textContent]=titles[page];
+  $('export').hidden=page==='theory';$('alert').hidden=true;
+  if(page==='compare')compare();
+  else if(page==='simulation'){
+    if(Number.isInteger(replay))choose(replay,true);
+    else loadRun();
+  }else state(false);
+  window.scrollTo(0,0);
+}
+function csv(){
+  const rows=[];
+  if(page==='compare'){
+    rows.push(['Kịch bản','Số robot','Mất gói (%)','DoS','Bảo vệ','Khả dụng (%)','Hội tụ (s)','Sai số cuối (m)','Gần nhất (m)','Dưới ngưỡng (s)']);
+    cases.forEach(({n,loss,dos,safety,summary:s},i)=>rows.push([nameOf(i),n,loss,+dos,+safety,(100*s.availability).toFixed(3),s.settled??'Chưa đạt',s.final,s.minimum,s.unsafe]));
+  }else {
+    rows.push(['t_s','n','loss_pct','dos','safety','error_m','min_m','active','total','below_0.80m',
+      ...sim.frames[0].p.flatMap((_,i)=>['x'+(i+1)+'_m','y'+(i+1)+'_m']),
+      ...sim.edges.map(([a,b])=>'R'+(a+1)+'_R'+(b+1))]);
+    sim.frames.forEach(f=>rows.push([f.t,sim.n,sim.loss,+sim.dos,+sim.safety,f.error,f.distance,value(f,'active'),sim.edges.length,+(f.distance<sim.safe),
+      ...f.p.flat(),...f.links.map(s=>['ok','loss','DoS'][s])]));
+  }
+  const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download='SwarmLab-'+page+'.csv';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+$('export').onclick=csv;
+$('retry').onclick=window.onhashchange=()=>route();
+window.onresize=()=>{if(page==='compare')comparePlots();else render()};
+document.querySelectorAll('a[href^="#"]').forEach(link=>{
+  link.onclick=e=>{
+    if(link.hash===location.hash || (page==='simulation' && link.hash==='#simulation')){
+      e.preventDefault();window.scrollTo(0,0);
+    }
+  };
+});
+updateSliders();route();

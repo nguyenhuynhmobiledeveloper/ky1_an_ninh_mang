@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SwarmLab · Đồng thuận mạng đa robot</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/ui.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a href="#simulation" class="brand"><img src="mark.svg" alt="">SwarmLab</a>
+    <nav>
+      <a href="#simulation" data-icon="network">Mô phỏng</a>
+      <a href="#compare" data-icon="chart">So sánh</a>
+      <a href="#theory" data-icon="book">Nguyên lý</a>
+    </nav>
+    <span class="status" id="status">Đang kết nối</span>
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <div><h1 id="title">Đồng thuận mạng đa robot</h1>
+    <p id="subtitle">Phối hợp an toàn khi truyền thông gián đoạn và chịu tác động của DoS.</p></div>
+    <button class="btn" id="export" data-icon="download" disabled>Xuất CSV</button>
+  </div>
+  <div role="alert" hidden id="alert">Không thể tải dữ liệu. Hãy kiểm tra máy chủ Python. <button id="retry">Thử lại</button></div>
+  <section id="simulation">
+    <div class="dashboard">
+      <article class="card stage" id="stage">
+        <div class="map">
+          <canvas id="field" aria-label="Vị trí robot và trạng thái các liên kết mạng"></canvas>
+          <div class="hud"><span id="phase" class="chip">Sẵn sàng</span>
+            <span id="event" class="chip"></span></div>
+          <button class="square expand" id="expand" data-icon="expand" aria-label="Phóng to mô phỏng" title="Phóng to mô phỏng"></button>
+          <div class="legend"><span>Kết nối</span><span>DoS</span><span>Mất gói</span><span>Vùng an toàn</span></div>
+          <span class="ruler" id="ruler">1 m</span>
+        </div>
+        <div class="transport">
+          <button id="play" class="btn primary" data-icon="play" disabled>Bắt đầu</button>
+          <button id="reset" class="square" data-icon="reset" aria-label="Về đầu" title="Về đầu"></button>
+          <output id="time">0.00 s</output>
+          <input type="range" min="0" max="480" value="0" id="seek" aria-label="Thời gian mô phỏng">
+          <span id="end">24 s</span>
+          <label class="select speed"><select id="speed" aria-label="Tốc độ phát">
+            <option value=".25">0.25×</option><option value=".5">0.5×</option>
+            <option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
+          </select></label>
+        </div>
+      </article>
+      <aside class="card config">
+        <div class="confighead"><h2 data-icon="sliders">Cấu hình mô phỏng</h2>
+        <button id="defaults" title="Khôi phục cấu hình ban đầu" aria-label="Khôi phục cấu hình ban đầu" data-icon="reset"></button></div>
+        <div class="configbody">
+          <div><label for="preset">Kịch bản</label>
+            <div class="select"><select id="preset">
+              <option>Mạng ổn định</option><option>Mất gói ngẫu nhiên</option>
+              <option>DoS không bảo vệ</option><option selected>DoS có bảo vệ</option>
+              <option hidden disabled>Tùy chỉnh</option>
+            </select></div>
+          </div>
+          <div class="slider"><label for="count">Số robot <output id="countOut">6</output></label>
+            <input type="range" min="4" max="10" step="2" value="6" id="count">
+            <div class="ticks"><span>4</span><span>6</span><span>8</span><span>10</span></div>
+          </div>
+          <div class="slider"><label for="loss">Tỷ lệ mất gói <output id="lossOut">0%</output></label>
+            <input type="range" min="0" max="100" step="5" value="0" id="loss">
+            <div class="ticks"><span>0%</span><span>100%</span></div>
+          </div>
+          <div class="switches">
+            <label><i data-icon="wifi" class="red"></i><span>Gián đoạn DoS<small>Cô lập một robot mỗi 8 giây</small></span>
+              <input type="checkbox" role="switch" id="dos" checked></label>
+            <label><i data-icon="shield" class="green"></i><span>Tránh va chạm<small>Dùng cảm biến cục bộ</small></span>
+              <input type="checkbox" role="switch" id="safety" checked></label>
+          </div>
+          <div class="layers">
+            <label><input type="checkbox" id="trails" checked> Quỹ đạo</label>
+            <label><input type="checkbox" id="rings" checked> Vùng an toàn</label>
+          </div>
+        </div>
+      </aside>
+    </div>
+    <div class="metrics">
+      <article class="card metric">
+        <h3><i data-icon="activity"></i>Sai số đồng thuận</h3>
+        <div><strong id="error">—</strong> <span>m</span><small id="errorNote">Ngưỡng ≤ 0.10 m</small></div>
+        <canvas id="errorPlot" aria-label="Sai số theo thời gian"></canvas>
+      </article>
+      <article class="card metric">
+        <h3><i data-icon="distance" class="green"></i>Khoảng cách gần nhất</h3>
+        <div><strong id="distance">—</strong> <span>m</span><small id="distanceNote">An toàn ≥ 0.80 m</small></div>
+        <canvas id="distancePlot" aria-label="Khoảng cách giữa hai robot gần nhất"></canvas>
+      </article>
+      <article class="card metric">
+        <h3><i data-icon="network" class="purple"></i>Liên kết hoạt động</h3>
+        <div><strong id="active">—</strong> <span id="total"></span><small id="activeNote"></small></div>
+        <canvas id="activePlot" aria-label="Số liên kết hoạt động theo thời gian"></canvas>
+      </article>
+    </div>
+    <div class="foot">
+      <p class="note" data-icon="info">Bấm vào biểu đồ để tua trong 24 giây. Đổi cấu hình sẽ tính lại cả lượt chạy.</p>
+      <button id="closest" class="btn" disabled></button>
+    </div>
+  </section>
+  <section id="compare" hidden>
+    <article class="card results">
+      <div class="resulthead"><h2 data-icon="chart">Kết quả sau 24 giây</h2><span id="sample"></span></div>
+      <div class="scroll"><table>
+        <thead><tr><th>Kịch bản</th><th>Liên kết khả dụng</th><th>Hội tụ</th><th>Sai số cuối</th><th>Gần nhất</th><th>Dưới 0.80 m</th><th>Phát lại</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <p>Hội tụ tính từ thời điểm sai số giữ ở mức ≤ 0.10 m đến cuối lượt chạy. Hai ca DoS có cùng lịch ngắt mạng.</p>
+    </article>
+    <div class="pair">
+      <article class="card metric"><h3>Sai số đồng thuận (m)</h3><canvas id="compareError"></canvas></article>
+      <article class="card metric"><h3>Khoảng cách gần nhất (m)</h3><canvas id="compareDistance"></canvas></article>
+    </div>
+  </section>
+  <section id="theory" class="card theory" hidden>
+    <h2>1. Robot thống nhất điều gì?</h2>
+    <p>Mỗi robot có vị trí pᵢ và một độ lệch rᵢ ứng với đỉnh của đa giác đều bán kính 2.32 m. Robot trao đổi tâm ảo qᵢ = pᵢ − rᵢ với hàng xóm. Khi các tâm ảo trùng nhau, cả nhóm tạo đúng đội hình. Tâm cuối cùng do quá trình phối hợp quyết định.</p>
+    <code>vᵢ = 0.22 ∑ⱼ Aᵢⱼ(t) (qⱼ − qᵢ) + vᵢ,đẩy</code>
+    <p>Đây là điều khiển Laplacian trên đồ thị vô hướng gồm một vòng và các đường nối bổ sung. Vận tốc được giới hạn ở 1.25 m/s. Python cập nhật vị trí mỗi 0.025 giây và ghi kết quả mỗi 0.05 giây. Mũi tên trên robot chỉ hướng vận tốc.</p>
+    <h2>2. Điều gì xảy ra khi mất liên lạc?</h2>
+    <p>Đường xanh biểu thị một liên kết hoạt động. Mỗi 0.5 giây, từng liên kết có xác suất bị ngắt ngẫu nhiên theo thanh tỷ lệ mất gói (nét đứt xám). Cùng cấu hình sẽ cho cùng kết quả với hạt giống 42.</p>
+    <p>Khi bật DoS, mô hình cô lập lần lượt R2 trong giây 0–4, R4 trong giây 8–12 và R6 trong giây 16–20 (quay vòng về R2 nếu chỉ có 4 robot). Mỗi khoảng gồm đầu và loại trừ cuối. Các cạnh bị chặn hiện nét đỏ và dấu ×. Lúc đó Aᵢⱼ = 0. Robot mất tất cả liên kết chỉ còn phản ứng cảm biến nếu bật bảo vệ.</p>
+    <h2>3. Làm sao đánh giá an toàn?</h2>
+    <p>Khi bật tránh va chạm, cảm biến lý tưởng tạo lực đẩy hướng ra xa với độ lớn 3.5 × (1.25 − d) cho mỗi hàng xóm cách dưới 1.25 m. Hai vòng ngoài bán kính 0.625 m chạm nhau khi bắt đầu có lực đẩy. Hai vòng trong bán kính 0.40 m chồng lên nhau khi khoảng cách tâm dưới 0.80 m. Đây là vi phạm ngưỡng mô phỏng. Lực đẩy không bảo đảm an toàn cho mọi cấu hình.</p>
+    <p>Sai số là khoảng cách lớn nhất giữa hai tâm ảo. Khoảng cách gần nhất là khoảng cách nhỏ nhất giữa hai tâm robot thực trong mô hình. Chọn <a href="#compare">So sánh</a> để kiểm tra tác động của DoS và lực đẩy trên cùng vị trí xuất phát.</p>
+    <h2>Phạm vi và tài liệu tham khảo</h2>
+    <p>Mô hình 2D rút gọn dựa trên ý tưởng đồng thuận của <a href="https://www.mdpi.com/2218-6581/15/1/4" target="_blank" rel="noopener">Liu &amp; Miah</a> và gián đoạn liên kết của <a href="https://arxiv.org/abs/1603.02563" target="_blank" rel="noopener">Senejohnny và cộng sự</a>. Đội hình, lịch ngắt và lực đẩy do demo quy định. Mô hình không tái hiện bộ điều khiển tự kích hoạt hay nhiệm vụ vận chuyển của các bài gốc. Mọi gián đoạn chỉ thay đổi biến mô phỏng trong Python.</p>
+  </section>
+</main>
+</body>
+</html>
