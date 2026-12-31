@@ -1,4 +1,5 @@
 "use strict";
+// Tìm phần tử HTML theo id, ví dụ $('play') là nút điều khiển phát.
 const $ = id => document.getElementById(id);
 const paths = {
   script:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3',
@@ -19,8 +20,7 @@ const paths = {
   info:'M22 12A10 10 0 1 0 2 12a10 10 0 0 0 20 0M12 11v5m0-9v.2'
 };
 
-
-// File gửi yêu cầu mô phỏng đến Python - nhận và xử lý dữ liệu JSON - Vẽ biểu đồ và hiển thị các chỉ số
+// Tạo mã SVG từ tên biểu tượng để dùng chung cho các nút và tiêu đề.
 function icon(key) {
   const fill = ['play','pause'].includes(key) ? 'currentColor' : 'none';
   return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="'+fill+'" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>';
@@ -34,13 +34,19 @@ const scenarios = [
   {loss:0,dos:true,safety:false,color:'#ed4856'},
   {loss:0,dos:true,safety:true,color:'#079c76'}
 ];
+// Lấy tên kịch bản từ danh sách trên giao diện để bảng so sánh và tệp CSV dùng cùng tên.
 const nameOf = k => $('preset').options[k].text;
 let sim, cases, page, version=0, playing=false, seconds=0, lastTime, animation;
+// Đổi thời gian phát (giây) thành chỉ số mẫu gần nhất tại hoặc trước thời điểm đó.
+// Cộng một lượng nhỏ để tránh chọn nhầm mẫu trước do sai số số thực.
 const indexAt = () => Math.min(sim.frames.length-1, Math.floor(seconds*sim.fps + 1e-7));
+// Lấy bản ghi hiện tại gồm vị trí, liên kết, sai số và khoảng cách gần nhất.
 const frame = () => sim.frames[indexAt()];
 const TAU = 2*Math.PI;
 const blue='#3264ef', red='#ef4854', green='#059974', purple='#8956dd';
 
+// Chuẩn bị Canvas theo mật độ điểm ảnh của màn hình để hình vẽ rõ nét.
+// Xóa hình cũ rồi trả về ngữ cảnh vẽ, chiều rộng và chiều cao theo pixel CSS.
 function surface(canvas) {
   const w=canvas.clientWidth, h=canvas.clientHeight, d=window.devicePixelRatio || 1;
   const width=Math.round(w*d), height=Math.round(h*d);
@@ -53,15 +59,21 @@ function surface(canvas) {
   c.lineCap='round'; c.lineJoin='round';
   return [c,w,h];
 }
+
+// Vẽ đoạn thẳng từ (x, y) đến (a, b). Xóa kiểu nét đứt sau khi vẽ để tránh ảnh hưởng đến đường sau.
 function stroke(c,x,y,a,b,color,width=1,dash=[]){
   c.beginPath(); c.moveTo(x,y); c.lineTo(a,b);
   c.lineWidth=width; c.strokeStyle=color; c.setLineDash(dash); c.stroke(); c.setLineDash([]);
 }
+
+// Vẽ hình tròn tâm (x, y), bán kính r. Có thể tô bên trong, vẽ viền hoặc kết hợp cả hai.
 function disk(c,x,y,r,fill,border,width=1){
   c.beginPath(); c.arc(x,y,r,0,TAU);
   if(fill){ c.fillStyle=fill; c.fill(); }
   if(border){ c.strokeStyle=border; c.lineWidth=width; c.stroke(); }
 }
+
+// Vẽ hình chữ nhật cho thân xe và nhãn tên, bo góc nếu trình duyệt hỗ trợ.
 function box(c,x,y,w,h,r,fill,border){
   c.beginPath();
   if(c.roundRect)c.roundRect(x,y,w,h,r);
@@ -69,6 +81,8 @@ function box(c,x,y,w,h,r,fill,border){
   c.fillStyle=fill; c.fill();
   if(border){ c.strokeStyle=border; c.lineWidth=1; c.stroke(); }
 }
+
+// Vẽ lưới nền quanh gốc (ox, oy). Mỗi ô rộng 0,5 m vì scale là số pixel ứng với 1 m.
 function grid(c,w,h,ox,oy,scale){
   const step=scale/2;
   for(let i=-Math.ceil(ox/step);i*step<w-ox;i++){
@@ -84,6 +98,9 @@ function grid(c,w,h,ox,oy,scale){
     stroke(c,0,oy+j*step,w,oy+j*step,j%2?'#e6eefb':'#dae6f8',.8);
   }
 }
+
+// Vẽ robot theo vị trí và hướng đi. Thân đỏ báo khoảng cách dưới ngưỡng,
+// đèn giữa đỏ báo mất mọi liên kết, mũi tên cho biết robot đang di chuyển.
 function rover(c,x,y,angle,size,danger,isolated,moving){
   c.save(); c.translate(x,y); c.rotate(angle); c.scale(size,size);
   const accent=danger?red:blue;
@@ -110,6 +127,9 @@ function rover(c,x,y,angle,size,danger,isolated,moving){
   }
   c.restore();
 }
+
+// Vẽ đội hình, quỹ đạo, liên kết và cảnh báo tại giây seconds.
+// Khi preview bật, vẽ vào hình minh họa trong tab Kịch bản thay vì bản đồ chính.
 function drawMap(sim,seconds,preview=false){
   const [c,w,h]=surface($(preview?'sceneMap':'field'));
   if(w<40||h<100)return;
@@ -122,6 +142,7 @@ function drawMap(sim,seconds,preview=false){
   const size=Math.min(1.35,Math.max(.48,scale/59));
   if(!preview)$('ruler').style.width=scale+'px';
   grid(c,w,h,ox,oy,scale);
+  // Nội suy giữa hai mẫu liên tiếp để robot di chuyển mượt, rồi đổi tọa độ từ mét sang pixel.
   const points=f.p.map(([x,y],i)=>[ox+(x+(a.p[i][0]-x)*mix)*scale,oy+(y+(a.p[i][1]-y)*mix)*scale]);
   const dangerous=points.map(([x,y],i)=>points.some(([u,v],j)=>i!==j&&Math.hypot(x-u,y-v)<sim.safe*scale));
   const isolated=points.map((p,i)=>sim.edges.every((edge,j)=>!edge.includes(i)||f.links[j]!==0));
@@ -149,6 +170,8 @@ function drawMap(sim,seconds,preview=false){
     disk(c,x,y,9,'#fff',red,1.6);
     stroke(c,x-3,y-3,x+3,y+3,red,1.9);stroke(c,x-3,y+3,x+3,y-3,red,1.9);
   }
+  // Mỗi vòng có bán kính bằng nửa ngưỡng. Hai vòng cùng loại vừa chạm nhau
+  // khi khoảng cách giữa tâm hai robot bằng đúng ngưỡng tương ứng.
   if(preview||$('rings').checked){
     points.forEach(([x,y],i)=>{
       const color=dangerous[i]?red:blue;
@@ -193,6 +216,7 @@ function drawMap(sim,seconds,preview=false){
     f.links.includes(1)?f.links.filter(v=>v===1).length+' liên kết mất gói':'';
 }
 
+// Tìm cặp gần nhất trong một mẫu để hiển thị tên như R1–R4. Nếu bằng nhau, lấy cặp gặp trước.
 function pairName(f){
   let min=Infinity,names;
   for(let i=0;i<f.p.length;i++){
@@ -205,12 +229,18 @@ function pairName(f){
   }
   return names;
 }
+
+// Đọc chỉ số của mẫu f. Riêng số liên kết hoạt động được tính bằng cách đếm các mã 0.
 const value=(f,key)=>key==='active'?f.links.filter(v=>v===0).length:f[key];
+
+// Vẽ một chỉ số theo thời gian. Khi chỉ có một lượt, đánh dấu thời điểm đang xem.
+// Khi so sánh, vẽ các lượt trên cùng thang đo để thấy chênh lệch giữa các kịch bản.
 function plot(id,key,runs,colors,threshold){
   const [c,w,h]=surface($(id));
   const compact=runs.length===1, duration=runs[0].duration;
   const left=25,right=w-12,bottom=h-21,top=9;
   const max=Math.ceil(Math.max(...runs.map(r=>key==='active'?r.edges.length:Math.max(...r.frames.map(f=>f[key])))));
+  // X đổi giây thành tọa độ ngang, Y đổi giá trị chỉ số thành tọa độ dọc tính từ mép trên Canvas.
   const X=t=>left+(right-left)*t/duration,Y=v=>bottom-v/max*(bottom-top);
   c.font='11px Arial';c.textBaseline='middle';c.textAlign='right';
   for(const v of [0,key==='active'?Math.floor(max/2):max/2,max]){
@@ -242,15 +272,21 @@ function plot(id,key,runs,colors,threshold){
     }
   });
 }
+
+// Tính phần trăm đã trượt giữa hai đầu thang để CSS tô màu phần tương ứng.
 function fillRange(el){
   el.style.setProperty('--fill',100*(el.value-el.min)/(el.max-el.min)+'%');
 }
+
+// Đồng bộ số robot và tỷ lệ mất gói hiển thị với vị trí hai thanh trượt.
 function updateSliders(){
   for(const id of ['count','loss']){
     $(id+'Out').textContent=$(id).value+(id==='loss'?'%':'');
     fillRange($(id));
   }
 }
+
+// Cập nhật đồng hồ, bản đồ, ba chỉ số và biểu đồ của tab Mô phỏng tại cùng thời điểm.
 function render(){
   if(!sim || page!=='simulation')return;
   const f=frame();
@@ -270,6 +306,9 @@ function render(){
   plot('distancePlot','distance',[sim],[green],sim.safe);
   plot('activePlot','active',[sim],[purple]);
 }
+
+// Bắt đầu hoặc tạm dừng phát. Hủy lịch vẽ cũ để chỉ có một vòng phát chạy tại một thời điểm.
+// Nếu người dùng phát lại sau khi hết lượt, đưa đồng hồ về giây 0.
 function playback(run){
   cancelAnimationFrame(animation);
   playing=run && !!sim && page==='simulation';
@@ -280,21 +319,28 @@ function playback(run){
   if(playing){lastTime=performance.now();animation=requestAnimationFrame(advance)}
 }
 
-// Sử dụng hàm requestAnimationFrame() để cập nhật hình ảnh theo nhịp làm mới của trình duyệt - giúp chuyển động mượt mà
+// Mỗi lần trình duyệt chuẩn bị vẽ, tăng thời gian mô phỏng theo tốc độ phát đã chọn.
+// Chỉ tính tối đa 200 ms mỗi lần để tránh nhảy quá xa khi trình duyệt bị chậm.
 function advance(now){
   seconds=Math.min(sim.duration,seconds+Math.min(Math.max(0,now-lastTime),200)*.001*Number($('speed').value));
   lastTime=now;
   if(seconds>=sim.duration){playback(false);return}
   render();animation=requestAnimationFrame(advance);
 }
+
+// Tua tới giây t trong phạm vi lượt chạy rồi tạm dừng để xem chi tiết.
 function jump(t){if(!sim)return;seconds=Math.min(sim.duration,Math.max(0,t));playback(false)}
+// Các nút phát, đặt lại và thanh tua cùng điều khiển thời điểm đang xem.
 $('play').onclick=()=>playback(!playing);
 $('reset').onclick=()=>jump(0);
 $('seek').oninput=()=>{if(sim)jump(Number($('seek').value)/sim.fps)};
+// Đổi vị trí bấm trên biểu đồ thành thời gian, trừ lề trái 25 px và lề phải 12 px như trong plot().
 for(const el of document.querySelectorAll('.metrics canvas')){
   el.onclick=e=>{if(sim)jump(sim.duration*(e.offsetX-25)/(el.clientWidth-37))};
 }
 $('rings').onchange=$('trails').onchange=render;
+
+// Phóng to hoặc thu nhỏ vùng mô phỏng, cập nhật nút và vẽ lại theo kích thước mới.
 function expand(on){
   $('stage').classList.toggle('full',on);
   $('expand').innerHTML=icon(on?'shrink':'expand');
@@ -304,6 +350,7 @@ function expand(on){
   render();
 }
 $('expand').onclick=()=>expand(!$('stage').classList.contains('full'));
+// Dùng phím mũi tên để chuyển phần báo cáo, Escape để thu nhỏ và phím cách để phát hoặc dừng.
 window.onkeydown=e=>{
   if(page==='scenarios' && e.target.tagName!=='INPUT' && !e.altKey && !e.metaKey && !e.ctrlKey){
     if(e.key==='ArrowLeft' && part>0)showPart(part-1);
@@ -314,22 +361,33 @@ window.onkeydown=e=>{
     e.preventDefault();$('play').click();
   }
 };
+
+// Đọc số robot, phần trăm mất gói và hai tùy chọn DoS, tránh va chạm từ bảng điều khiển.
 function settings(){
   return {n:+$('count').value,loss:+$('loss').value,dos:$('dos').checked,safety:$('safety').checked};
 }
+
+// Gửi cấu hình cho Python qua /api/simulate. API nhận hai tùy chọn dưới dạng 0 hoặc 1.
+// Trả về dữ liệu JSON của cả lượt chạy hoặc báo lỗi nếu yêu cầu HTTP thất bại.
 async function getRun({n,loss,dos,safety}){
   const query=new URLSearchParams({n,loss,dos:+dos,safety:+safety});
   const response=await fetch('/api/simulate?'+query);
   if(!response.ok)throw Error('HTTP '+response.status);
   return response.json();
 }
+
+// Hiển thị trạng thái kết nối và khóa các nút cần dữ liệu khi đang tính hoặc gặp lỗi.
 function state(busy,error=false){
   $('status').classList.toggle('online',!busy&&!error);
   $('status').textContent=error?'Lỗi kết nối':busy?'Đang tính toán':'Đã kết nối';
   $('alert').hidden=!error;
   $('closest').disabled=$('export').disabled=$('play').disabled=busy||error;
 }
+
+// Nạp lượt chạy theo cấu hình hiện tại, tìm lúc hai robot gần nhau nhất và cập nhật thanh tua.
+// restart đưa thời gian về 0, autoplay quyết định có phát ngay sau khi nạp xong hay không.
 async function loadRun({restart=false,autoplay=playing}={}){
+  // Mỗi yêu cầu có một số thứ tự. Nếu cấu hình hoặc tab đã đổi, bỏ qua kết quả cũ về muộn.
   const request=++version, cfg=settings();
   playback(false);
   state(true);
@@ -348,24 +406,31 @@ async function loadRun({restart=false,autoplay=playing}={}){
     state(false);playback(autoplay);
   }catch(e){if(request===version)state(false,true)}
 }
+
+// Áp dụng kịch bản thứ k, giữ số robot người dùng đã chọn và chạy lại từ đầu.
 function choose(k,autoplay=false){
   const s=scenarios[k];
   $('loss').value=s.loss;$('dos').checked=s.dos;$('safety').checked=s.safety;
   updateSliders();loadRun({restart:true,autoplay});
 }
 $('preset').onchange=()=>choose($('preset').selectedIndex,playing);
+// Khôi phục cấu hình ban đầu với 6 robot và kịch bản DoS có tránh va chạm.
 $('defaults').onclick=()=>{
   $('count').value=6;$('rings').checked=$('trails').checked=true;$('speed').value=1;choose(3);
 };
 $('count').oninput=$('loss').oninput=updateSliders;
 for(const id of ['safety','dos','loss','count'])$(id).onchange=()=>loadRun({restart:id==='count'});
 
+// Vẽ hai biểu đồ so sánh sai số và khoảng cách, dùng cùng màu cho mỗi kịch bản trên cả hai biểu đồ.
 function comparePlots(){
   if(!cases)return;
   const colors=scenarios.map(s=>s.color);
   plot('compareError','error',cases,colors,cases[0].tol);
   plot('compareDistance','distance',cases,colors,cases[0].safe);
 }
+
+// Gửi đồng thời bốn yêu cầu với cùng số robot. Khi đủ kết quả, lập bảng so sánh
+// và gắn nút phát lại cho từng dòng.
 async function compare(){
   const request=++version,n=+$('count').value;
   state(true);$('sample').textContent=n+' robot · Mất gói ngẫu nhiên ở ca 2 là 30%';
@@ -406,7 +471,10 @@ const scenes=[
   {cue:'Lực đẩy bắt đầu tác động khi khoảng cách dưới 1,25 m. Hệ thống ghi nhận vi phạm an toàn khi khoảng cách dưới 0,80 m.'}
 ];
 let part=0, sceneRun, sceneTick=0, sceneAnimation=0, textSize=18;
+// Làm tròn đến d chữ số sau dấu phẩy và dùng dấu phẩy thập phân trong báo cáo.
 const decimal=(v,d=2)=>v.toFixed(d).replace('.',',');
+
+// Cập nhật hình minh họa, số liệu và nút mốc đang chọn ở mẫu sceneTick của tab Kịch bản.
 function renderScene(){
   if(page!=='scenarios'||!sceneRun)return;
   const f=sceneRun.frames[sceneTick];
@@ -423,22 +491,30 @@ function renderScene(){
     btn.setAttribute('aria-pressed',rate!==undefined?rate===sceneRun.loss:time===f.t);
   });
 }
+
+// Dừng vòng phát minh họa và giữ nguyên mẫu đang xem để có thể tiếp tục từ đó.
 function pauseScene(){
   cancelAnimationFrame(sceneAnimation);
   sceneAnimation=0;
   $('scenePlay').innerHTML=icon('play')+'Phát';
 }
+
+// Tạm dừng và chuyển hình minh họa tới mẫu số tick. Khác với jump(), đầu vào ở đây là chỉ số mẫu.
 function seekScene(tick){
   pauseScene();
   sceneTick=tick;
   renderScene();
 }
+// Bật hoặc dừng phát minh họa. Nếu đã ở mẫu cuối, phát lại từ đầu.
 $('scenePlay').onclick=()=>{
   if(sceneAnimation){pauseScene();return}
   if(!sceneRun)return;
   if(sceneTick===sceneRun.frames.length-1)sceneTick=0;
   const startTick=sceneTick, start=performance.now();
   $('scenePlay').innerHTML=icon('pause')+'Dừng';
+
+  // Tính mẫu cần hiển thị từ thời gian đã trôi qua kể từ lúc bấm phát.
+  // Chỉ vẽ khi sang mẫu mới và dừng ở mẫu cuối.
   function step(now){
     const tick=Math.min(sceneRun.frames.length-1,startTick+Math.floor(Math.max(0,now-start)*sceneRun.fps/1000));
     if(tick!==sceneTick){sceneTick=tick;renderScene()}
@@ -450,6 +526,9 @@ $('scenePlay').onclick=()=>{
 };
 $('sceneSeek').oninput=()=>seekScene(Number($('sceneSeek').value));
 $('sceneReset').onclick=()=>seekScene(0);
+
+// Nạp minh họa cho phần báo cáo đang đọc với 6 robot. Nếu có rate, dùng tỷ lệ mất gói này
+// để người đọc thử các mức khác nhau tại cùng một thời điểm.
 async function loadScene(rate){
   const request=++version;
   const scene=scenes[part], config=scenarios[scene.preset];
@@ -469,6 +548,9 @@ async function loadScene(rate){
     state(false);
   }catch(e){if(request===version)state(false,true)}
 }
+
+// Chuyển đến phần k của báo cáo và tạo các nút xem nhanh theo mốc thời gian hoặc tỷ lệ mất gói.
+// Giữ nguyên thời điểm khi chuyển qua lại giữa hai phần DoS để so sánh tác dụng của lực đẩy.
 function showPart(k){
   const sameMoment=(part===3&&k===4)||(part===4&&k===3);
   if(k!==part&&!sameMoment)sceneTick=0;
@@ -504,6 +586,8 @@ function showPart(k){
 parts.forEach((btn,i)=>btn.onclick=()=>showPart(i));
 $('prevPart').onclick=()=>showPart(part-1);
 $('nextPart').onclick=()=>showPart((part+1)%chapters.length);
+
+// Tăng hoặc giảm cỡ chữ báo cáo theo số pixel yêu cầu, trong khoảng 16 đến 26 px.
 function changeSize(step){
   textSize=Math.max(16,Math.min(26,textSize+step));
   $('scenarios').style.setProperty('--reading-size',textSize+'px');
@@ -518,6 +602,7 @@ $('printReport').onclick=()=>{pauseScene();window.print()};
 // Tọa độ ở đây chỉ để bố trí đỉnh đồ thị, không biểu diễn khoảng cách vật lý.
 const graphPoints=[[80,53],[180,24],[280,53],[280,143],[180,172],[80,143]];
 let graphRun, graphRobot=1;
+// Tạo một nút cho mỗi robot. Bấm vào nút để xem hàng Laplacian tương ứng.
 const graphNodes=graphPoints.map(([x,y],i)=>{
   const node=document.createElement('button');
   node.textContent='R'+(i+1);
@@ -531,10 +616,15 @@ scenarios.forEach((s,k)=>{
   const suffix=s.loss?' · '+s.loss+'%':'';
   $('graphCase').add(new Option((k+1)+'. '+nameOf(k)+suffix,k));
 });
+
+// Dựng sơ đồ mạng ở thời điểm đang chọn, liệt kê hàng xóm và viết công thức đồng thuận cho một robot.
+// Kiểm tra cảm biến riêng vì robot ở gần vẫn có thể gây lực đẩy khi mất liên lạc.
 function renderGraph(){
   if(!graphRun)return;
   const i=graphRobot, frame=graphRun.frames[+$('graphSeek').value];
   const row=Array(graphRun.n).fill(0), peers=[];
+  // Mỗi liên kết còn hoạt động với hàng xóm j thêm 1 vào ô đường chéo và đặt −1 tại cột j.
+  // Các cạnh bị ngắt vẫn được vẽ để giải thích vì sao chúng không góp vào hàng Laplacian.
   const lines=graphRun.edges.map(([a,b],k)=>{
     const state=frame.links[k], touches=a===i||b===i;
     if(!state&&touches){
@@ -553,7 +643,9 @@ function renderGraph(){
     node.setAttribute('aria-pressed',i===j);
   });
   peers.sort((a,b)=>a-b);
+  // Đổi chỉ số từ 0 thành tên robot trên sơ đồ, ví dụ 0 thành R1.
   const label=j=>'R'+(j+1);
+  // Tạo chỉ số dưới cho công thức, ví dụ q₁ là tâm ảo của R1.
   const sub=j=>'₁₂₃₄₅₆'[j];
   const terms=peers.map(j=>'q'+sub(j));
   const rhs=peers.length?'0,22 × ('+terms.join(' + ')+' − '+(row[i]>1?row[i]:'')+'q'+sub(i)+')':'0';
@@ -570,6 +662,8 @@ function renderGraph(){
   $('graphTime').textContent=decimal(frame.t)+' s';
   fillRange($('graphSeek'));
 }
+
+// Nạp dữ liệu 6 robot của kịch bản được chọn và khóa sơ đồ tương tác cho đến khi có kết quả.
 async function loadGraph(){
   const request=++version;
   graphRun=null;
@@ -589,6 +683,7 @@ async function loadGraph(){
 }
 $('graphSeek').oninput=renderGraph;
 $('graphCase').onchange=loadGraph;
+// Đưa sơ đồ về R2 ở giây 0 của kịch bản mạng ổn định.
 $('graphReset').onclick=()=>{
   graphRobot=1;
   $('graphSeek').value=0;
@@ -596,6 +691,8 @@ $('graphReset').onclick=()=>{
   loadGraph();
 };
 
+// Đọc phần sau dấu # trong địa chỉ để mở đúng tab, dừng lượt phát cũ và nạp nội dung tương ứng.
+// Khi người dùng bấm phát từ bảng so sánh, replay là chỉ số kịch bản cần mở.
 function route(replay){
   pauseScene();
   playback(false);expand(false);version++;
@@ -624,6 +721,9 @@ function route(replay){
   }else state(false);
   window.scrollTo(0,0);
 }
+
+// Tải tệp CSV theo tab đang xem. Tab So sánh xuất một dòng cho mỗi kịch bản,
+// tab Mô phỏng xuất một dòng cho mỗi mẫu, gồm cả tọa độ robot và trạng thái từng liên kết.
 function csv(){
   const rows=[];
   if(page==='compare'){
@@ -642,7 +742,9 @@ function csv(){
 }
 $('export').onclick=csv;
 $('retry').onclick=window.onhashchange=()=>route();
+// Vẽ lại nội dung của tab đang mở theo kích thước cửa sổ mới.
 window.onresize=()=>{if(page==='compare')comparePlots();else if(page==='scenarios')renderScene();else render()};
+// Khi bấm lại liên kết của tab hiện tại, cuộn lên đầu trang và giữ nguyên dữ liệu.
 document.querySelectorAll('a[href^="#"]').forEach(link=>{
   link.onclick=e=>{
     if(link.hash===location.hash || (page==='simulation' && link.hash==='#simulation')){

@@ -13,6 +13,12 @@ SEED = 42
 ### File tính toán - Thuật toán đồng thuận - Mô phỏng - tính toán các chỉ số đánh giá
 
 def geometry(n):
+    """Chuẩn bị ba dữ liệu ban đầu cho n robot.
+
+    start là vị trí xuất phát, offsets là vị trí được giao so với tâm đội hình.
+    Mỗi cặp (i, j) trong danh sách liên kết cho biết hai robot có thể trao đổi
+    trực tiếp khi mạng hoạt động bình thường. Chỉ số 0 ứng với R1.
+    """
     angles = [(i - 1) * 2 * pi / n - pi / 3 for i in range(n)]
     if n == 6:
         start = [(-2.9, -2.15), (2.25, -2.45), (5.3, .15),
@@ -33,11 +39,19 @@ def geometry(n):
 
 
 def outage(t):
+    """Tìm đợt DoS tại giây t, trả về chỉ số từ 0 hoặc None nếu ngoài lịch.
+
+    Ví dụ, đợt đầu tính từ giây 0 đến trước giây 4. Đúng giây 4, đợt này đã kết thúc.
+    """
     return next((k for k, (a, b) in enumerate(WINDOWS) if a <= t < b), None)
 
-# Giả lập mất gói tin - tấn công dos
+
 def network(edges, n, loss, dos, tick):
-    """0 = bình thường, 1 = mất gói, 2 = bị chặn. Cùng seed cho các ca đối chứng."""
+    """Xác định trạng thái từng liên kết tại mẫu số tick, tức giây tick / FPS.
+
+    Kết quả giữ nguyên thứ tự của edges. Mã 0 là liên lạc được, 1 là mất gói
+    ngẫu nhiên, 2 là bị chặn do DoS. Chỉ liên kết có mã 0 góp phần vào đồng thuận.
+    """
     # Mất gói ngẫu nhiên (Random Packet Loss). 
     # Mỗi cạnh được lấy mẫu với xác suất mất gói loss/100. 
     # Dùng lại cùng seed trong mỗi khoảng 0,5 s để giữ nguyên trạng thái các cạnh và tái lập kết quả khi chạy lại.
@@ -55,7 +69,12 @@ def network(edges, n, loss, dos, tick):
 
 
 def evaluate(p, offsets, edges, states, safety):
-    """Tính đồng thời vận tốc từng robot và các chỉ số giám sát toàn mạng."""
+    """Tính vận tốc và hai chỉ số tại vị trí hiện tại, trước khi robot di chuyển.
+
+    Trả về vận tốc từng robot (m/s), sai số đồng thuận (m) và khoảng cách
+    gần nhất (m). Sai số đo giữa hai tâm ảo xa nhau nhất, còn khoảng cách
+    an toàn được kiểm tra giữa hai robot thật sự ở gần nhau nhất trong mô hình.
+    """
     n = len(p)
     # Đồng thuận phân tán (Distributed Consensus). 
     # Mỗi robot tự suy ra tâm q_i từ vị trí thực p_i và độ lệch r_i. 
@@ -64,6 +83,11 @@ def evaluate(p, offsets, edges, states, safety):
     v = [[0., 0.] for _ in p]
 
     def add_pair(i, j, x, y):
+        """Cộng (x, y) vào vận tốc của i và trừ cùng lượng đó khỏi vận tốc của j.
+
+        Hai robot điều chỉnh theo hai hướng ngược nhau. Cả bước đồng thuận
+        và bước đẩy hai robot ra xa đều dùng phép cập nhật này trên danh sách v.
+        """
         v[i][0] += x
         v[i][1] += y
         v[j][0] -= x
@@ -97,6 +121,11 @@ def evaluate(p, offsets, edges, states, safety):
 
 
 def simulate(n=6, loss=0, dos=True, safety=True):
+    """Chạy trọn một lượt với n robot, tỷ lệ mất gói loss (%) và hai tùy chọn.
+
+    dos bật lịch ngắt liên lạc, safety bật tránh va chạm. Giao diện dùng frames
+    để phát lại từng thời điểm và summary để so sánh kết quả giữa các lượt.
+    """
     if n not in (4, 6, 8, 10) or not 0 <= loss <= 100:
         raise ValueError("Cần 4, 6, 8 hoặc 10 robot và tỷ lệ mất gói từ 0 đến 100.")
     p, offsets, edges = geometry(n)
@@ -114,7 +143,11 @@ def simulate(n=6, loss=0, dos=True, safety=True):
             # Euler tiến (Forward Euler). Dùng vận tốc hiện tại để ước tính vị trí kế tiếp của mọi robot theo p(t + DT) = p(t) + DT * v(t).
             # Hai bước 0,025 s giữa các mẫu cho phép tính lại vận tốc giữa chừng.
             p = [(x + DT * vx, y + DT * vy) for (x, y), (vx, vy) in zip(p, v)]
+    # Mốc hội tụ là mẫu ngay sau lần cuối sai số vượt ngưỡng. Nếu mẫu cuối
+    # vẫn vượt ngưỡng thì lượt này chưa hội tụ và settled nhận giá trị None.
     last = max((k for k, f in enumerate(frames) if f['error'] > TOL), default=-1)
+    # Mẫu cuối chỉ đánh dấu thời điểm kết thúc, nên không cộng thêm thời gian
+    # khi tính số giây vi phạm (unsafe) và tỷ lệ liên kết hoạt động (availability).
     summary = dict(minimum=min(f['distance'] for f in frames),
                    settled=frames[last + 1]['t'] if last + 1 < len(frames) else None,
                    final=frames[-1]['error'],
