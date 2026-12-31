@@ -6,6 +6,7 @@ const palette = ['#325eed','#e47e22','#8852d7'];
 const roles = ['R0 · Dẫn đường','R1 · Chở bên trái','R2 · Chở bên phải'];
 const modeName = {pi:'Bám PI',predict:'Dự đoán',stop:'Dừng an toàn'};
 const trials = [[0,0],...[10,15,20].flatMap(p=>[.1,.5,1].map(d=>[p,d])),[0,0],[20,.5]];
+let openFirstLoss=false;
 let page, run, results, requestId=0, elapsed=0, playing=false, animation, before, lastFrame;
 const index = () => Math.min(run.frames.length-1, Math.floor(elapsed/run.dt+1e-7));
 const endTime = () => (run.frames.length-1)*run.dt;
@@ -269,7 +270,7 @@ async function fetchJson(path){
   if(!response.ok)throw Error('HTTP '+response.status);
   return response.json();
 }
-async function loadTrial(number){
+async function loadTrial(number, showLoss=false){
   const id=++requestId;
   setPlaying(false);status(true);
   try{
@@ -288,6 +289,10 @@ async function loadTrial(number){
     $('errors').textContent='Trung bình '+fmt(run.summary.mean,3)+' · Cực đại '+fmt(run.summary.peak,3)+
       ' · '+(run.summary.time==null?'Chưa đến đích':'Giao hàng sau '+clock(run.summary.time));
     status(false);setPlaying(false);
+    if(showLoss){
+      $('speed').value='0.25';
+      $('nextLoss').click();
+    }
   }catch(error){if(id===requestId)status(false,true)}
 }
 function reportTrial(){
@@ -358,7 +363,7 @@ function route(){
   const sections={
     demo:['Phối hợp vận chuyển khi mất liên lạc','R0 dẫn đường. R1 và R2 giữ hàng.'],
     experiments:['Đối chiếu 12 thí nghiệm','Kết quả mô phỏng Python và số liệu tác giả công bố trong Bảng 4, Bảng 5.'],
-    method:['Nguyên lý điều hướng phi tập trung','Ba lớp phối hợp gồm lập đường đi, trao đổi trạng thái và điều khiển chuyển động.']
+    method:['Điều hướng phi tập trung khi truyền thông gián đoạn','Bài toán vận chuyển phối hợp · Thuật toán, ký hiệu và kết quả của 12 thí nghiệm']
   };
   page=location.hash.slice(1);
   if(!Object.keys(sections).includes(page))page='demo';
@@ -368,10 +373,12 @@ function route(){
   }
   [$('heading').textContent,$('summary').textContent]=sections[page];
   $('download').hidden=page==='method';
-  if(page==='demo')loadTrial(+$('trial').value);
+  if(page==='demo')loadTrial(+$('trial').value,openFirstLoss);
   else if(page==='experiments')compare();
   else status(false);
+  openFirstLoss=false;
   window.scrollTo(0,0);
+  if(page==='method')updateGuide();
 }
 // Minh họa Hình 3. Các cạnh có hướng từ nguồn đến đích.
 function networkFigures(){
@@ -395,7 +402,84 @@ function networkFigures(){
     $('networkTypes').append(box);
   });
 }
+// Mục lục chỉ cuộn bên trong tab Nguyên lý. Giữ #method để có thể mở trực tiếp.
+function setupReadingGuide(){
+  const article=$('reading'), menu=$('guideSelect');
+  const sections=[...article.querySelectorAll('section[data-title]')];
+  function selectSection(i){
+    const section=sections[i];
+    section.focus({preventScroll:true});
+    if(i===0)window.scrollTo(0,0);
+    else section.scrollIntoView({block:'start'});
+  }
+  const buttons=sections.map((section,i)=>{
+    const title=section.dataset.title, number=String(i+1).padStart(2,'0');
+    section.tabIndex=-1;
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.setAttribute('aria-controls',section.id);
+    const num=document.createElement('span');
+    num.textContent=number;
+    btn.append(num,title);
+    btn.onclick=()=>selectSection(i);
+    $('guideLinks').append(btn);
+    menu.append(new Option(number+' · '+title,i));
+    return btn;
+  });
+  menu.onchange=()=>selectSection(Number(menu.value));
+  function updateSection(){
+    if(page!=='method')return;
+    const top=$('guideLinks').offsetWidth?48:$('guideSelect').getBoundingClientRect().bottom+44;
+    let current=0;
+    sections.forEach((s,i)=>{if(s.getBoundingClientRect().top<=top)current=i});
+    if(window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-2)current=sections.length-1;
+    if(buttons[current].hasAttribute('aria-current'))return;
+    buttons.forEach((btn,i)=>{
+      if(i===current)btn.setAttribute('aria-current','location');
+      else btn.removeAttribute('aria-current');
+    });
+    menu.value=current;
+  }
+  window.addEventListener('scroll',updateSection,{passive:true});
+  window.addEventListener('resize',updateSection);
+  let size=17;
+  function resizeText(step){
+    const current=sections[Number(menu.value)];
+    const oldY=current.getBoundingClientRect().top;
+    size=Math.min(23,Math.max(15,size+step));
+    article.style.fontSize=size+'px';
+    $('smaller').disabled=size<=15;
+    $('larger').disabled=size>=23;
+    window.scrollBy(0,current.getBoundingClientRect().top-oldY);
+    updateSection();
+  }
+  $('smaller').onclick=()=>resizeText(-2);
+  $('larger').onclick=()=>resizeText(2);
+  $('printGuide').onclick=()=>window.print();
+  $('openExample').onclick=()=>{
+    $('trial').value='9';
+    openFirstLoss=true;
+  };
+
+  // Ví dụ một chiều để minh họa ngưỡng dừng, độc lập với các thí nghiệm.
+  const slider=$('delay');
+  function illustrateStop(){
+    const t=Number(slider.value)/100;
+    const distance=1-.30*t, stop=distance<.78;
+    slider.style.setProperty('--fill',slider.value/slider.max*100+'%');
+    slider.setAttribute('aria-valuetext',clock(t));
+    $('age').textContent=clock(t);
+    $('prediction').textContent='1 − 0,30 × '+fmt(t)+' = '+fmt(distance,3)+' m '+(stop?'<':'≥')+' 0,78 m';
+    $('decisionLabel').textContent=stop?'Dừng robot':'Giữ lệnh cũ';
+    $('decisionLabel').classList.toggle('unsafe',stop);
+  }
+  slider.oninput=illustrateStop;
+  illustrateStop();
+  return updateSection;
+}
+
 networkFigures();
+const updateGuide=setupReadingGuide();
 for(const [name,start,end] of [['Kho hàng · YouBot',0,10],['Bám vạch · Romi',10,12]]){
   const group=document.createElement('optgroup');group.label=name;
   for(let i=start;i<end;i++){

@@ -81,17 +81,15 @@
 #pairKey span:before{content:"";display:inline-block;margin:0 6px 2px 0;background:var(--series);width:14px;height:3px}
 .plotBox canvas{display:block;width:100%;height:125px;cursor:crosshair}
 .paperNote{color:var(--muted);font-size:13px;margin:14px 0 16px}
-.experimentList,.paperText{padding:24px 28px;margin-bottom:32px}
-.experimentList h2,.paperText h2{font-size:19px}
-.experimentList h2:not(:first-child),.paperText h2:not(:first-child){margin-top:25px}
-.experimentList p,.paperText p,.paperText li{color:#415371;line-height:1.7;margin-top:9px}
+.experimentList{padding:24px 28px;margin-bottom:32px}
+.experimentList h2{font-size:19px}
+.experimentList h2:not(:first-child){margin-top:25px}
+.experimentList p{color:#415371;line-height:1.7;margin-top:9px}
 .experimentList tr:first-child th{text-align:center}
 .experimentList tr:first-child th:first-child{text-align:left}
 .experimentList th.local,.experimentList td:nth-child(n+4):nth-child(-n+6){color:#006e62;background:#ecf9f6}
 .experimentList tr:hover td{background:#f0f5ff}
 .experimentList td button{color:#08786d;padding:6px 10px}
-.paperText{max-width:930px;font-size:16px}
-.paperText .equation{font-family:inherit}
 @media(max-height:870px) and (min-width:921px){
   .paper .intro{padding:13px 0}.setupBlock{padding:12px 16px}#topology{height:96px}
   .floor{min-height:440px}.paper .transport{padding:11px 15px}
@@ -125,7 +123,7 @@
   .sceneTop{padding:10px 9px 0;gap:4px}
   .paper .setup{grid-template-columns:1fr}
   .setupBlock:nth-child(2){border-right:0}
-  .experimentList,.paperText{padding:16px}
+  .experimentList{padding:16px}
   .paper .plotBox h2{font-size:15px}
   .paper .transport #time{min-width:56px}
 }
@@ -159,4 +157,129 @@
   #networkTypes{grid-template-columns:1fr 1fr}
   .findings dl{grid-template-columns:1fr;gap:5px}
   .findings dt{margin-top:7px}
+}
+
+/* Phần đọc và trình bày bài báo */
+#method{display:grid;grid-template-columns:clamp(226px,20vw,274px) minmax(0,1fr);gap:22px;align-items:start;max-width:1240px;margin:0 auto 40px}
+.guideMenu{position:sticky;top:16px;padding:14px;max-height:calc(100vh - 32px);overflow:auto}
+.guideMenu label{display:block;margin:4px 9px 12px;font-weight:650;font-size:15px}
+#guideSelect{display:none}
+#guideLinks{display:grid;gap:3px}
+#guideLinks button{border:0;border-radius:8px;padding:11px 9px;text-align:left;gap:10px;color:#445778;font-size:14px;font-weight:530;line-height:1.35}
+#guideLinks span{font-size:12px;color:#74849c;font-weight:600}
+#guideLinks button:hover{background:#f4f8fb}
+#guideLinks button[aria-current]{background:#e2f6f1;color:#046e63;font-weight:650}
+#guideLinks button[aria-current] span{color:inherit}
+.guideActions{border-top:1px solid var(--border);padding-top:13px;margin-top:14px;display:flex;gap:7px}
+.guideActions button{height:34px;min-width:36px;justify-content:center;font-size:13px;padding:0 7px}
+#printGuide{color:var(--accent);flex:1}
+.paperText{min-width:0;font-size:17px;line-height:1.66;padding:0 clamp(24px,3.3vw,50px);color:#334966}
+.paperText section{padding:32px 0 34px;scroll-margin-top:16px;outline:none}
+.paperText section+section{border-top:1px solid var(--border)}
+.guideSource{color:#027468;font-size:.79em;font-weight:650;letter-spacing:.2px;margin-bottom:5px}
+.paperText h2,.paperText h3{display:block;color:var(--text);text-wrap:balance;line-height:1.32}
+.paperText h2{font-size:1.42em;letter-spacing:-.48px;margin-bottom:16px}
+.paperText h3{font-size:1.08em;margin:1.28em 0 .52em}
+.paperText p,.paperText li{margin:.65em 0 0}
+.paperText strong,.paperText dt{color:#1d3552;font-weight:650}
+.paperText ul,.paperText ol{padding-left:1.4em;margin:.6em 0}
+.paperText li::marker{color:var(--accent);font-weight:660}
+.paperText a{color:#036e78;text-decoration:underline;text-decoration-color:#acd2d3;text-underline-offset:3px}
+.paperText a:hover{text-decoration-color:currentColor}
+.paperText code{font-size:.88em;color:#175c91;overflow-wrap:anywhere}
+.paperText .referenceLine,.poseExample figcaption{font-size:.85em;color:#576983;line-height:1.58}
+.layerStrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#edf8f6;margin:1.35em 0 1em;border:1px solid #d2ece7;border-radius:12px}
+.layerStrip div{padding:.86em 1em}
+.layerStrip div+div{border-left:1px solid #d2e7e4}
+.layerStrip strong{display:block;color:#066f65;font-size:.96em}
+.layerStrip span{display:block;margin-top:4px;line-height:1.5;font-size:.88em}
+.poseExample{display:grid;grid-template-columns:42% minmax(0,1fr);align-items:center;gap:1.45em;margin:1em 0}
+.poseExample figure{margin:0;border:1px solid #dfe7f1;border-radius:14px;background:#f7fafd;padding:12px}
+.poseExample svg{display:block;width:100%;height:auto;max-height:215px}
+.poseExample figcaption{text-align:center;font-size:.8em;margin-top:6px}
+.paperText .equation{font:550 1.08em/1.8 "Cambria Math","Times New Roman",serif;letter-spacing:.02em;color:#184ca4;background:#f0f5ff;border:1px solid #dce7ff;margin:.85em 0;overflow-wrap:anywhere}
+.paperText sup,.paperText sub{font-size:.72em;line-height:0}
+.paperText .terms{margin:1em 0 .65em;display:grid;grid-template-columns:minmax(100px,17%) 1fr;font-size:.95em}
+.terms dt,.terms dd{padding:10px 0;margin:0;border-top:1px solid #e4ebf4}
+.terms dt{padding-right:10px;color:#225596}
+.paperText .worked{border-left:3px solid #0e9d89;padding:.72em 1em;background:#f1f9f7;border-radius:0 10px 10px 0;margin:1em 0 .25em}
+.paperText .worked strong{color:#066b62}
+.networks{background:#fff}
+.networks figcaption{color:#243a5b;font-size:.98em}
+.networks p{font-size:.94em}
+.safetyExample{margin:1em 0;background:#f5f8fe;padding:1em 1.15em;border:1px solid #dce5f5;border-radius:12px;break-inside:avoid}
+.safetyExample h3{margin:0}
+.safetyControls{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:.93em;font-weight:600;align-items:center;margin:15px 0 8px}
+.safetyControls input{grid-column:1/-1;margin:0}
+.safetyControls output{font-weight:650;color:#1955be}
+.decision{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;color:#204375;font-weight:550}
+.decision strong{color:#066850;background:#dbf4eb;padding:.3em .62em;border-radius:6px;font-size:.9em}
+.decision strong.unsafe{color:#b02a42;background:#ffe4e8}
+.paperText .demoHint{font-size:.93em}
+.demoHint a{font-weight:620;margin-right:.4em}
+.studyData{font-size:.9em}
+.studyData caption{text-align:left;font-weight:650;color:var(--text);padding:0 0 .75em;white-space:normal}
+.studyData td,.studyData th{padding:10px}
+.studyData th{color:#415875}
+.studyData tbody tr:nth-child(3)>*{background:#e6f6f0;color:#056255;font-weight:600}
+@media(max-width:1040px){
+  #method{gap:14px}
+  .guideMenu{padding:10px}
+  .paperText{padding:0 22px}
+  .layerStrip div{padding:12px}
+}
+@media(max-width:900px){
+  #method{display:block}
+  .guideMenu{display:flex;align-items:center;gap:12px;top:0;z-index:2;padding:10px;margin-bottom:12px;box-shadow:0 3px 12px #1635530a}
+  #guideLinks,.guideMenu label{display:none}
+  #guideSelect{display:block;padding:0 8px;min-width:0;flex:1;height:36px;color:var(--accent);font-weight:600}
+  .guideActions{margin:0;border:0;padding:0}
+  .paperText section{scroll-margin-top:62px}
+}
+@media(max-width:700px){
+  .layerStrip,.poseExample{grid-template-columns:1fr;gap:0}
+  .layerStrip div+div{border-left:none;border-top:1px solid #d2e7e4}
+  .paperText{font-size:16px;padding:0 16px}
+  .paperText section{padding:22px 0}
+  .paperText .terms{grid-template-columns:minmax(0,1fr)}
+  .terms dt{padding-bottom:0}
+  .terms dd{padding-top:4px;border-top:0}
+  .paperText h2{font-size:1.26em}
+  .paperText .equation{font-size:1.04em;padding:10px 11px}
+  .guideMenu{gap:6px;padding:8px}
+  .guideActions{gap:4px}
+  .guideActions button{font-size:12px;min-width:30px;padding:0 5px}
+  #guideSelect{font-size:13px;padding:0 1px}
+  .paperText .networks,.safetyExample{padding:12px}
+  .studyData th,.studyData td{padding:8px}
+}
+@media(max-width:430px){
+  #printGuide{display:none}
+}
+@media print{
+  :root,.paper{background:white}
+  .paper:has(#method:not([hidden])) header,.paper:has(#method:not([hidden])) .intro,
+  .guideMenu,.paperText .demoHint,.safetyControls,.decision{display:none}
+  .paper main.wrap,#method{display:block;width:auto;max-width:none;margin:0}
+  .paperText{color:#1a293c;font-size:10.5pt!important;line-height:1.4;padding:0;border:0;box-shadow:none;overflow:visible}
+  .paperText section{padding:8pt 0}
+  .paperText .equation{font-size:11.5pt;line-height:1.5;padding:7pt 11pt;margin:7pt 0}
+  .paperText section+section{border:0}
+  #planning,.paperText .networks,#piControl,#estimateRule,#study,#defense{break-before:page;margin-top:0}
+  .paperText .terms{margin:6pt 0}
+  .paperText .poseExample{margin:6pt 0}
+  .paperText .poseExample svg{max-height:95pt}
+  .paperText .poseExample figure{padding:6pt}
+  .paperText .layerStrip{margin:8pt 0}
+  .layerStrip div{padding:7pt}
+  #notation .terms dt,#notation .terms dd{padding:3pt 0}
+  #notation h2,#overview h2{margin-bottom:6pt}
+  .paperText h2,.paperText h3,.guideSource,.terms dt{break-after:avoid}
+  .paperText li,.terms dd,.paperText .equation,.worked,.layerStrip,.poseExample,.networks,.studyData{break-inside:avoid}
+  .terms dt,.terms dd{padding:5pt 0}
+  .paperText .scroll{overflow:visible}
+  .paperText .studyData td,.paperText .studyData th{padding:4pt 6pt}
+  .paperText a{color:inherit;text-decoration:none}
+  #networkTypes svg{max-height:78pt}
+  .paperText p{orphans:2;widows:2}
 }

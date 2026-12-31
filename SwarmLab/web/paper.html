@@ -125,39 +125,221 @@
     </div>
   </section>
   <section id="method" hidden>
-    <article class="card paperText">
-      <h2>Nhiệm vụ vận chuyển phối hợp</h2>
-      <p><a href="https://doi.org/10.3390/robotics15010004" target="_blank" rel="noopener">Decentralized Multi-Cobot Navigation Under Intermittent Communication</a> của Zuguang Liu và Md Suruz Miah nghiên cứu cách ba robot phối hợp chở một vật khi kết nối không liên tục. R0 khảo sát và dẫn đường. R1 và R2 giữ hàng ở hai bên. Mục tiêu là đưa hàng tới đích, đồng thời hạn chế biến dạng đội hình.</p>
-      <h2>1. Lập đường đi · Mục 5.1 và Hình 8</h2>
-      <p>Bản đồ kho được dựng lại theo Hình 8, xoay 90° để phù hợp màn hình ngang. Đường đứt là đường A* cho tâm kiện hàng. Mỗi ô lưới rộng 0,1 m. A* xét tám hướng, cộng chi phí quãng đường đã đi với khoảng cách thẳng còn lại. Chương trình loại các ô quá gần vách để dành chỗ cho cả đoàn và chỉ nối tắt nếu đoạn mới vẫn đủ rộng.</p>
-      <p>Hai lượt Romi dựa trên Hình 10 và 12 dùng đường cong màu đen định trước cho R0 để vòng qua vạch cản màu xanh. Đường cam trong cả hai mô hình là quỹ đạo thực tế của tâm hàng, tính từ trung điểm R1 và R2.</p>
-      <h2>2. Liên lạc ngang hàng · Hình 3c và 7</h2>
-      <p>Mỗi robot lưu vị trí, hướng, vận tốc và thời điểm cập nhật gần nhất của từng thành viên. Bản tin đi theo vòng <strong>R0 → R1 → R2 → R0</strong> và có thêm đường R2 → R1. Mỗi bước, dữ liệu đi tối đa một cạnh. Ví dụ, R2 nhận trạng thái của R0 qua R1. Mỗi robot chỉ dùng dữ liệu có trong bộ nhớ cục bộ để ra lệnh.</p>
-      <p>Đồ thị có ma trận Laplacian L = D − A. Khi một cạnh bị ngắt, phần tử tương ứng trong A bằng 0 và bậc của đỉnh thay đổi. Trong mô hình vận chuyển, cấu trúc mạng quyết định dữ liệu nào có thể truyền tới từng robot. Bộ điều khiển PI ở mục 5.3 dùng dữ liệu đó để bám đội hình. Trong <a href="/swarm#theory">SwarmLab</a>, luật Laplacian tác động trực tiếp lên các tâm ảo để tạo đa giác.</p>
-      <figure class="networks">
-        <figcaption>Bốn cấu trúc mạng trong Hình 3 và Bảng 3</figcaption>
-        <div id="networkTypes"></div>
-        <p>Đồ thị đầy đủ cần 6 chiều truyền. Mạng vòng chỉ có 3 chiều. Mạng vòng có cạnh ngược bổ sung chiều R2 → R1, cho phép hai robot chở hàng trao đổi trực tiếp hai chiều. Đây là cấu trúc dùng trong phần mô phỏng kho. Mạng sao chuyển dữ liệu giữa hai robot chở hàng qua R0.</p>
-        <p>Theo <a target="_blank" rel="noopener" href="https://www.mdpi.com/2218-6581/15/1/4#sec3-robotics-15-00004">Bảng 3</a>, mạng vòng có cạnh ngược hội tụ nhanh hơn mạng vòng đơn và cần ít liên kết hơn mạng đầy đủ. Đây là so sánh về đồng thuận trên đồ thị. Thời gian giao hàng còn phụ thuộc vào tuyến đường, vận tốc và lịch gián đoạn.</p>
-      </figure>
-      <h2>3. Mất liên lạc · Thuật toán 1</h2>
-      <ol>
-        <li>Robot thử nối lại ở từng bước. Khi thiếu cập nhật, robot dùng chuyển động bánh xe để ước lượng vị trí của chính nó.</li>
-        <li>Với robot khác, vị trí dự đoán bằng vị trí nhận được gần nhất cộng vận tốc gần nhất nhân thời gian đã trôi qua. Đây là phương pháp định vị suy tính (dead reckoning).</li>
-        <li>Nếu khoảng cách dự đoán dưới ngưỡng ε, robot dừng. Nếu vẫn đủ khoảng cách, robot giữ lệnh vận tốc cũ. Khi có dữ liệu trở lại, robot chuyển về PI.</li>
-      </ol>
-      <p>Đường đỏ trên sơ đồ cho biết một liên kết bị ngắt. Nếu robot vẫn nhận được thông tin cần thiết qua đường khác, bộ điều khiển PI tiếp tục hoạt động. Khi có robot dự đoán, bảng điều khiển hiển thị khoảng cách nhỏ nhất mà các robot ở chế độ dự phòng ước tính và so sánh với ε. Nút <strong>Ngắt kế tiếp</strong> đưa tới một lần gián đoạn. Chọn tốc độ 0,25× để quan sát quá trình phục hồi.</p>
-      <h2>4. Điều khiển chuyển động · Mục 4 và 5.3</h2>
-      <p>R0 bám các điểm tham chiếu dọc tuyến, dịch trước tâm hàng theo trục x. R1 và R2 cần giữ các vectơ tương đối rᵢ đã xác định ở thời điểm đầu. Hướng tham chiếu của mỗi robot chở hàng là hướng R0.</p>
-      <div class="equation">rᵢ = pᵢ(0) − p₀(0) &nbsp; • &nbsp; pᵢ<sup>ref</sup>(t) = p₀(t) + rᵢ</div>
-      <div class="equation">Δqᵢ = qᵢ<sup>ref</sup> − qᵢ &nbsp; • &nbsp; vᵢ = Kₚ Δqᵢ + Kᵢ ∫ Δqᵢ dt</div>
-      <p>Thành phần tỉ lệ P phản ứng với sai lệch hiện tại. Thành phần tích phân I bù sai lệch tích lũy. Đế đa hướng quy đổi lệnh thành vận tốc bốn bánh Mecanum. Đế vi sai điều chỉnh tốc độ hai bánh để bám hướng vận tốc yêu cầu.</p>
-      <h2>5. Đo sai số · Công thức (1) và Hình 9</h2>
-      <div class="equation">eᵢⱼ = | ‖pᵢ − pⱼ‖ − ρᵢⱼ |<br>e(t) = (e₀₁ + e₀₂ + e₁₂) / (ρ₀₁ + ρ₀₂ + ρ₁₂)</div>
-      <p>ρᵢⱼ là khoảng cách ban đầu của cặp robot. eᵢⱼ tính bằng mét. e(t) là tỉ số không có đơn vị. Cả ba cặp đều được đo kể cả khi mất liên lạc. Chương trình lấy trung bình và cực đại trên các mẫu trước khi tâm hàng chạm vùng đích.</p>
-      <h2>Phạm vi tái dựng</h2>
-      <p>Đây là bản cài đặt Python theo mô tả của bài báo. Bản đồ, kích thước, tham số PI, tốc độ và lịch ngẫu nhiên do demo lựa chọn. Sau 0,5 giây trao đổi ban đầu, cứ mỗi 0,5 giây chương trình xét xác suất ngắt từng cạnh đang hoạt động trong kho hoặc ngắt nhận theo từng robot ở bài bám vạch. Thời gian ngắt đặt theo từng thí nghiệm. Hạt giống 42 cho phép chạy lại cùng điều kiện.</p>
-      <p>Mô hình giả định bản đồ có sẵn, encoder lý tưởng, tay kẹp giữ hàng và không có trượt bánh. Chương trình không chạy SLAM, CoppeliaSim, MQTT hay robot vật lý. Thời gian và sai số có thể khác kết quả công bố. <a href="#experiments">Đối chiếu từng thí nghiệm →</a></p>
+    <aside class="guideMenu card" aria-label="Mục lục bài báo">
+      <label for="guideSelect">Nội dung trình bày</label>
+      <select id="guideSelect"></select>
+      <div id="guideLinks"></div>
+      <div class="guideActions">
+        <button type="button" id="smaller" aria-label="Giảm cỡ chữ">A−</button>
+        <button type="button" id="larger" aria-label="Tăng cỡ chữ">A+</button>
+        <button type="button" id="printGuide">In báo cáo</button>
+      </div>
+    </aside>
+    <article class="card paperText" id="reading">
+      <section data-title="Tóm tắt 1 phút" id="overview">
+        <div class="guideSource">Tóm tắt trong 1 phút</div>
+        <h2>Ba robot phối hợp thế nào khi mất liên lạc?</h2>
+        <p>Trong một kho hàng, R1 và R2 cùng kẹp một kiện hàng. Nếu một robot rẽ trước còn robot kia tiếp tục đi thẳng, khoảng cách giữa chúng có thể thay đổi và làm lệch kiện hàng. Bài báo của Liu và Miah nghiên cứu cách giữ đội hình trong lúc vận chuyển, kể cả khi các robot tạm thời mất liên lạc.</p>
+        <p>Robot R0 đi trước để dẫn đường. Trong mô phỏng kho, thuật toán <strong>A* (A sao)</strong> tìm tuyến đủ rộng cho cả nhóm. R1 và R2 nhận thông tin về R0 qua mạng, rồi mỗi robot tự dùng <strong>bộ điều khiển PI</strong> để điều chỉnh chuyển động. Khi thiếu bản tin, robot ước lượng vị trí của mình từ chuyển động bánh xe và dự đoán vị trí của các robot khác. Nếu khoảng cách dự đoán quá nhỏ, robot dừng.</p>
+        <p>Tác giả kiểm tra <strong>10 cấu hình mô phỏng và 2 cấu hình trên robot thật</strong>. Cả hai lượt trên robot thật đều giao hàng thành công. Khi có gián đoạn, thời gian tăng từ 54,9 lên 56,2 giây. Kết quả cho thấy phương pháp có thể duy trì vận chuyển trong những điều kiện đã thử.</p>
+        <div class="layerStrip" aria-label="Ba lớp trong Hình 5 của bài báo">
+          <div><strong>1. Lập đường đi</strong><span>A* chọn tuyến cho kiện hàng.</span></div>
+          <div><strong>2. Truyền thông</strong><span>Laplacian mô tả liên kết. Robot dự đoán khi mất tin.</span></div>
+          <div><strong>3. Điều khiển</strong><span>PI tính vận tốc để bám đội hình. Động học nghịch tính lệnh bánh xe.</span></div>
+        </div>
+        <p class="referenceLine">Theo Zuguang Liu và Md Suruz Miah, <a target="_blank" rel="noopener" href="https://www.mdpi.com/2218-6581/15/1/4">Decentralized Multi-Cobot Navigation Under Intermittent Communication ↗</a>, <em>Robotics</em> 15(1), bài 4, 2026. Sơ đồ ba lớp được diễn giải từ Hình 5.</p>
+      </section>
+
+      <section data-title="Bài toán và ký hiệu" id="notation">
+        <div class="guideSource">Mục 1.1 · Hình 1 và 6</div>
+        <h2>Robot cần biết gì để chở hàng cùng nhau?</h2>
+        <p>Mục tiêu là đưa kiện hàng từ điểm xuất phát <strong>p<sub>start</sub></strong> đến đích <strong>p<sub>goal</sub></strong> và giữ sai lệch khoảng cách giữa các robot ở mức thấp trong suốt hành trình. Một cobot là robot được thiết kế để làm việc phối hợp.</p>
+        <div class="poseExample">
+          <figure>
+            <svg viewBox="0 0 314 200" role="img" aria-label="R0 đi trước, R1 và R2 giữ kiện hàng. Hai vectơ r1 và r2 hướng từ R0 đến từng robot chở hàng.">
+              <defs><marker id="poseArrow" viewBox="0 0 9 8" refX="8" refY="4" orient="auto" markerWidth="8" markerHeight="7"><path fill="#3c65c9" d="M0 0L9 4 0 8Z"/></marker></defs>
+              <path d="M68 36V164" stroke="#324d62" stroke-width="7"/>
+              <rect x="44" y="79" width="48" height="42" rx="6" fill="#ffc660" stroke="#bc7016" stroke-width="2"/>
+              <path d="M68 80V120" stroke="#fff3cf" stroke-width="8"/>
+              <g stroke="#3c65c9" stroke-width="2.1" stroke-dasharray="5 4" marker-end="url(#poseArrow)">
+                <path d="M219 93L91 43"/><path d="M219 107L91 157"/>
+              </g>
+              <path d="M245 100H291" stroke="#3c65c9" stroke-width="2.4" marker-end="url(#poseArrow)"/>
+              <circle cx="239" cy="100" r="22" fill="#315fea"/>
+              <g fill="#078377"><circle cx="68" cy="34" r="22"/><circle cx="68" cy="166" r="22"/></g>
+              <g fill="white" text-anchor="middle" font-size="16" font-weight="650">
+                <text x="239" y="105">R0</text><text x="68" y="39">R1</text><text x="68" y="171">R2</text>
+              </g>
+              <g fill="#2756a6" font-size="17" font-weight="600"><text x="154" y="56">r₁</text><text x="154" y="157">r₂</text></g>
+              <text x="101" y="105" font-size="14" fill="#825011">Kiện hàng</text>
+            </svg>
+            <figcaption>Hai vectơ màu xanh mô tả vị trí ban đầu của R1 và R2 so với R0.</figcaption>
+          </figure>
+          <div>
+            <div class="equation">pᵢ = [xᵢ, yᵢ]ᵀ<br>qᵢ = [xᵢ, yᵢ, θᵢ]ᵀ</div>
+            <p><strong>pᵢ</strong> cho biết robot ở đâu. <strong>qᵢ</strong> cho biết thêm robot đang quay về hướng nào.</p>
+            <p>Ví dụ, q₁ = [2, 3, 0]ᵀ nghĩa là R1 ở tọa độ (2 m, 3 m) và hướng theo chiều dương của trục x.</p>
+          </div>
+        </div>
+        <dl class="terms">
+          <dt>N, Rᵢ, i, j</dt><dd>N là số robot. Rᵢ là robot mang chỉ số i, còn j chỉ một robot khác. Nhóm thử nghiệm có N = 3, đánh số 0, 1, 2.</dd>
+          <dt>xᵢ, yᵢ, θᵢ</dt><dd>Hai tọa độ tính bằng mét và góc hướng θᵢ (đọc là thê-ta) tính bằng radian. Dấu ᵀ là phép chuyển vị để viết các giá trị thành vectơ cột.</dd>
+          <dt>t, Δt, q̇ᵢ</dt><dd>t là thời điểm, Δt là khoảng thời gian giữa hai lần cập nhật, tính bằng giây. Dấu chấm trên q chỉ tốc độ thay đổi của vị trí và góc hướng.</dd>
+          <dt>uᵢ, fᵢ</dt><dd>uᵢ là lệnh điều khiển các bánh xe. Mô hình động học q̇ᵢ = fᵢ(qᵢ, uᵢ) cho biết robot sẽ chuyển động thế nào khi nhận lệnh đó.</dd>
+        </dl>
+      </section>
+
+      <section data-title="Tìm đường bằng A*" id="planning">
+        <div class="guideSource">Lớp 1 · Mục 5.1 và Hình 8</div>
+        <h2>A* chọn đường cho kiện hàng như thế nào?</h2>
+        <p>R0 dùng bản đồ chia ô để lập đường đi cho kiện hàng. Một khe hẹp vừa cho R0 đi qua vẫn có thể làm R1 hoặc R2 đụng tường. Vì vậy, thuật toán loại các ô quá sát vật cản trước khi xét tuyến.</p>
+        <div class="equation">f(c) = g(c) + h(c)</div>
+        <dl class="terms">
+          <dt>c, p<sub>c</sub></dt><dd>Ô đang xét trên bản đồ và tọa độ của ô đó.</dd>
+          <dt>g(c)</dt><dd>Chi phí từ điểm xuất phát đến c. Bài báo viết g(c) = ‖p<sub>c</sub> − p<sub>start</sub>‖. Trong bản Python, g cộng độ dài từng bước đã đi để tính cả đoạn vòng qua tường.</dd>
+          <dt>h(c)</dt><dd>Ước lượng chi phí còn lại. h(c) = ‖p<sub>goal</sub> − p<sub>c</sub>‖ là khoảng cách thẳng từ ô c đến đích. Ký hiệu ‖·‖ chỉ độ dài Euclid.</dd>
+          <dt>f(c)</dt><dd>Điểm ưu tiên của ô. A* mở rộng ô có f nhỏ nhất trong các ô đang chờ, cập nhật đường tốt hơn và truy ngược từ đích để thu được tuyến.</dd>
+        </dl>
+        <p class="worked"><strong>Ví dụ tính nhanh.</strong> Ô A có g = 3 m và h = 5 m, tổng là 8 m. Ô B có g = 5 m và h = 2 m, tổng là 7 m. A* xét B trước dù quãng đường đã đi đến B dài hơn.</p>
+        <p>Trong kho, nét đứt xanh là tuyến A* và đường cam là quỹ đạo tâm kiện hàng. Hai thí nghiệm với robot Romi dùng vạch đen định trước để đi vòng qua chướng ngại.</p>
+      </section>
+
+      <section data-title="Mạng và đồng thuận" id="consensus">
+        <div class="guideSource">Lớp 2 · Mục 1.2, 3 và 5.2</div>
+        <h2>Đồng thuận có vai trò gì trong bài báo?</h2>
+        <p>Đồng thuận là quá trình các robot dùng dữ liệu hàng xóm để giảm chênh lệch về một đại lượng chung. Tác giả dùng ma trận Laplacian để phân tích ảnh hưởng của cấu trúc mạng lên quá trình này. Khi chở hàng, mỗi robot cần giữ một vị trí riêng so với R0. Luật bám vị trí ở lớp điều khiển thực hiện nhiệm vụ đó.</p>
+        <div class="equation">L(t) = D(t) − A(t)<br>q̇(t) = −L(t)q(t)</div>
+        <dl class="terms">
+          <dt>G = (V, E), 𝒩ᵢ</dt><dd>Đồ thị G gồm tập robot V và tập liên kết có hướng E. Theo quy ước của bài, 𝒩ᵢ là các đỉnh j có cạnh i → j.</dd>
+          <dt>A, Aᵢⱼ</dt><dd>Ma trận kề. Aᵢⱼ bằng 1 khi có liên kết i → j hoạt động và bằng 0 khi liên kết đó bị ngắt hoặc không tồn tại.</dd>
+          <dt>D, dᵢ</dt><dd>Ma trận bậc D có phần tử đường chéo dᵢ bằng tổng hàng i của A, tức số cạnh đi ra từ i. Các phần tử khác của D bằng 0.</dd>
+          <dt>L, q, q̇</dt><dd>L là ma trận Laplacian. q gộp trạng thái của cả nhóm. Mô hình đồng thuận dùng −Lq để giảm chênh lệch. Có thể đọc công thức riêng cho từng thành phần trạng thái.</dd>
+        </dl>
+        <figure class="networks">
+          <figcaption>Bốn cấu trúc mạng được so sánh ở Hình 3 và Bảng 3</figcaption>
+          <div id="networkTypes"></div>
+          <p>Mạng đầy đủ cần 6 chiều truyền. Vòng đơn chỉ cần 3. Tác giả chọn <strong>vòng có cạnh ngược</strong> trong kho. Cạnh bổ sung R2 → R1 cho phép hai robot chở hàng trao đổi trực tiếp hai chiều. Trong mạng sao, tin giữa R1 và R2 phải qua R0.</p>
+          <p><strong>λ (lam-đa)</strong> là trị riêng của L. Với đồ thị vô hướng, λ₂ là trị riêng nhỏ thứ hai, thường dùng để đo mức liên kết. Ở mạng có hướng, trị riêng có thể là số phức. Bảng 3 cho biết vòng có cạnh ngược có các trị riêng [0, 2, 2] và đồng thuận nhanh hơn vòng đơn. Không thể suy ra thời gian giao hàng chỉ từ λ₂.</p>
+        </figure>
+        <p><strong>Ví dụ khi ngắt R1 → R2.</strong> Hàng R1 của A theo thứ tự R0, R1, R2 đổi từ [0, 0, 1] thành [0, 0, 0]. Bậc ra của R1 giảm từ 1 xuống 0. R2 mất đường nhận tin từ R1, trong khi chiều R2 → R1 vẫn có thể hoạt động.</p>
+        <p>Trong Hình 7, <code>sts</code> là bộ nhớ trạng thái và lệnh điều khiển, <code>msg</code> là bản tin trao đổi. Robot nhận tin qua <code>rx</code>, cập nhật dữ liệu của mình rồi chuyển tiếp qua <code>tx</code>. Nhờ vậy R2 có thể biết trạng thái của R0 qua R1.</p>
+      </section>
+
+      <section data-title="Giữ đội hình bằng PI" id="tracking">
+        <div class="guideSource">Lớp 3 · Mục 4 và 5.3</div>
+        <h2>R1 và R2 biết phải đi tới đâu bằng cách nào?</h2>
+        <p>R0 bám các điểm trên tuyến. Mỗi robot chở hàng ghi nhớ độ lệch ban đầu của mình so với R0. Mỗi lần nhận được trạng thái mới của R0, robot cộng độ lệch đó vào vị trí R0 để tìm vị trí cần bám.</p>
+        <div class="equation">rᵢ = pᵢ(0) − p₀(0)<br>pᵢ<sup>ref</sup>(t) = p₀(t) + rᵢ &nbsp; · &nbsp; θᵢ<sup>ref</sup>(t) = θ₀(t)</div>
+        <p><strong>rᵢ</strong> là vectơ từ R0 tới robot i lúc bắt đầu, với i bằng 1 hoặc 2. Chữ <strong>ref</strong> chỉ giá trị tham chiếu, tức mục tiêu cần bám. Hướng mục tiêu của robot chở hàng là hướng của R0.</p>
+        <p class="worked"><strong>Ví dụ tọa độ.</strong> R0 ở (2, 3), R1 ở (1, 2), nên r₁ = (−1, −1) m. Khi R0 tới (5, 4), vị trí R1 cần bám là (4, 3) m. Nếu tọa độ x của R1 mới đạt 3,8 m thì còn thiếu 0,2 m theo trục x.</p>
+        <h3 id="piControl">Bộ điều khiển tỉ lệ – tích phân (PI)</h3>
+        <div class="equation">Δqᵢ(t) = qᵢ<sup>ref</sup>(t) − qᵢ(t)<br>q̇ᵢ(t) = K<sub>p</sub> Δqᵢ(t) + K<sub>i</sub> ∫₀ᵗ Δqᵢ(τ) dτ</div>
+        <dl class="terms">
+          <dt>Δqᵢ</dt><dd>Chênh lệch giữa tư thế cần bám và tư thế hiện tại. Gồm sai lệch theo x, y và góc hướng.</dd>
+          <dt>P, K<sub>p</sub></dt><dd>Thành phần tỉ lệ P phản ứng ngay với sai lệch hiện tại. K<sub>p</sub> là hệ số quyết định mức phản ứng.</dd>
+          <dt>I, K<sub>i</sub>, ∫, τ</dt><dd>Thành phần tích phân I cộng dồn sai lệch theo thời gian để bù phần lệch kéo dài. K<sub>i</sub> là hệ số tích phân. Dấu ∫ biểu diễn phép tích phân, τ là biến thời gian chạy từ 0 đến t.</dd>
+        </dl>
+        <p class="worked"><strong>Tiếp tục ví dụ R1.</strong> Với hệ số K<sub>p</sub> = 0,88 theo trục x trong bản Python, phần P yêu cầu vận tốc 0,88 × 0,2 = 0,176 m/s theo chiều dương của trục x. Phần I sẽ hiệu chỉnh thêm tùy theo sai lệch đã tích lũy.</p>
+        <h3>Từ vận tốc mong muốn đến tốc độ bánh xe</h3>
+        <p><strong>Động học nghịch</strong> chuyển vận tốc yêu cầu thành lệnh quay bánh xe. <strong>Động học thuận</strong> dùng tốc độ bánh để tính chuyển động của thân xe. Cách tính phụ thuộc vào loại đế robot.</p>
+        <ul>
+          <li><strong>YouBot đa hướng (ODR).</strong> Bốn bánh Mecanum cho phép đi ngang, tiến và xoay. Trong công thức (5) và (6), các chỉ số fl, fr, bl, br lần lượt chỉ bánh trước trái, trước phải, sau trái và sau phải. ℓ<sub>x</sub> và ℓ<sub>y</sub> là khoảng cách từ tâm đế đến vị trí bánh theo hai trục.</li>
+          <li><strong>Romi vi sai (DDR).</strong> Xe có hai bánh chủ động. Khi hai bánh quay cùng tốc độ, xe đi thẳng. Khi tốc độ khác nhau, xe đổi hướng. Xe không thể trượt ngang trong mô hình lý tưởng.</li>
+        </ul>
+        <div class="equation">v = r(u<sub>l</sub> + u<sub>r</sub>)/2 &nbsp; · &nbsp; ω = r(u<sub>r</sub> − u<sub>l</sub>)/ℓ</div>
+        <p>Ở đế vi sai, r là bán kính bánh xe và ℓ là khoảng cách giữa hai bánh, tính bằng mét. u<sub>l</sub>, u<sub>r</sub> là tốc độ góc của bánh trái và phải (rad/s). v là vận tốc tiến (m/s), ω là vận tốc quay thân xe (rad/s). Ký hiệu r ở đây khác với vectơ đội hình rᵢ.</p>
+      </section>
+
+      <section data-title="Khi mất liên lạc" id="recovery">
+        <div class="guideSource">Thuật toán 1 · Mục 5.2</div>
+        <h2>Robot tiếp tục chạy hay phải dừng?</h2>
+        <p>Khi mất kết nối, robot còn biết tư thế của mình và lệnh đang thực hiện. Robot cũng giữ trạng thái cùng lệnh cuối cùng đã nhận từ từng thành viên. Thuật toán 1 dùng các dữ liệu này để quyết định vận tốc trong mỗi vòng lặp.</p>
+        <ol class="recoverySteps">
+          <li><strong>Thử nối lại.</strong> Khi liên lạc được khôi phục, robot nhận dữ liệu mới và trở về chế độ điều khiển bình thường.</li>
+          <li><strong>Tự định vị.</strong> Nếu chưa nối được, robot đọc bộ mã hóa vòng quay bánh xe (encoder). Ở dòng 5, <code>ODOMETRIC_LOCALIZATION</code> dùng dữ liệu bánh xe cᵢ để cập nhật tư thế qᵢ bằng động học thuận.</li>
+          <li><strong>Dự đoán các robot khác.</strong> Ở dòng 7, <code>DEAD_RECKONING</code> là phép định vị suy tính. Robot dùng tư thế qⱼ và lệnh uⱼ gần nhất để suy ra vận tốc q̇ⱼ, rồi dự đoán tư thế mới của robot j.</li>
+          <li><strong>Kiểm tra từng khoảng cách.</strong> Ở dòng 8, <code>CHECK_COLLISION</code> kiểm tra nguy cơ va chạm. Nếu có ít nhất một khoảng cách dự đoán nhỏ hơn ε, robot đặt vận tốc bằng 0. Nếu mọi khoảng cách đều đủ lớn, giữ lệnh vận tốc cũ và tiếp tục thử kết nối.</li>
+        </ol>
+        <div class="equation" id="estimateRule">q̂ⱼ(t + Δt) ≈ qⱼ(t) + q̇ⱼ(t) Δt<br>d̂ᵢⱼ = ‖pᵢ − p̂ⱼ‖ &nbsp; · &nbsp; Dừng khi d̂ᵢⱼ &lt; ε</div>
+        <p>Dòng đầu là một bước xấp xỉ Euler. Dấu mũ trên q̂ⱼ và p̂ⱼ đánh dấu tư thế và vị trí <strong>dự đoán</strong>. d̂ᵢⱼ là khoảng cách ước tính. ε (ép-xi-lon) là ngưỡng an toàn, được chọn lớn hơn tổng bán kính hai robot. Mất tin càng lâu, dự đoán càng dễ sai nếu robot kia thay đổi vận tốc.</p>
+        <div class="safetyExample">
+          <h3>Thử thay đổi thời gian mất tin</h3>
+          <p>Hai robot tiến về phía nhau. Khi nhận bản tin cuối, chúng cách nhau 1 m. Giả sử khoảng cách giữa chúng giảm đều 0,30 m mỗi giây và ngưỡng dừng là 0,78 m.</p>
+          <div class="safetyControls">
+            <label for="delay">Thời gian từ bản tin cuối</label>
+            <output id="age" for="delay">0,50 s</output>
+            <input type="range" id="delay" min="0" max="150" step="5" value="50">
+          </div>
+          <div class="decision" aria-live="polite"><span id="prediction"></span><strong id="decisionLabel"></strong></div>
+          <p class="referenceLine">Sau 0,50 s, khoảng cách dự đoán là 0,85 m nên giữ lệnh. Sau 1,00 s, khoảng cách chỉ còn 0,70 m nên dừng. Các số trong ví dụ này dùng để minh họa phép tính, tách biệt với 12 thí nghiệm.</p>
+        </div>
+        <p class="demoHint"><a href="#demo" id="openExample">Xem lần ngắt đầu của TN 9 →</a> Trong bản Python, quan sát R2 khi mất đường R1 → R2, sau đó bấm <strong>Tiếp tục</strong> để thấy PI hoạt động lại.</p>
+      </section>
+
+      <section data-title="Cách đọc sai số" id="metricsGuide">
+        <div class="guideSource">Công thức (1) · Mục 1.1 và 5.3 · Hình 9</div>
+        <h2>Đo chất lượng đội hình bằng cách nào?</h2>
+        <p>Kiện hàng có thể đến đích dù đội hình từng bị biến dạng trên đường. Vì thế, bên cạnh thời gian giao hàng, tác giả đo cả sai số trung bình và sai số lớn nhất trong hành trình.</p>
+        <div class="equation">eᵢⱼ(t) = | ‖pᵢ(t) − pⱼ(t)‖ − ρᵢⱼ |<br>e(t) = (e₀₁ + e₀₂ + e₁₂) / (ρ₀₁ + ρ₀₂ + ρ₁₂)</div>
+        <dl class="terms">
+          <dt>ρᵢⱼ, eᵢⱼ</dt><dd>ρᵢⱼ (rô) là khoảng cách mong muốn giữa robot i và j. eᵢⱼ là độ lệch của khoảng cách thực so với giá trị đó, tính bằng mét. Dấu |·| lấy trị tuyệt đối nên cả quá gần và quá xa đều làm tăng sai số.</dd>
+          <dt>e(t)</dt><dd>Tổng độ lệch của ba cặp R0–R1, R0–R2, R1–R2 chia tổng khoảng cách mong muốn. Tỉ số này không có đơn vị. Khi cả ba cặp giữ đúng khoảng cách, e(t) bằng 0.</dd>
+        </dl>
+        <p class="worked"><strong>Ví dụ đọc biểu đồ.</strong> Giả sử ba khoảng cách chuẩn đều bằng 1 m, còn số đo là 1,10 m, 0,95 m và 1,00 m. Tổng sai lệch là 0,15 m. Chia cho 3 m được e(t) = 0,05, tức 5% tổng khoảng cách chuẩn. Đây là sai số hình học của đội hình, khác với tỉ lệ mất tin.</p>
+        <div class="equation">e[k] = e(k Δt) &nbsp; · &nbsp; K = t<sub>f</sub> / Δt<br>ē = (1/K) ∑<sub>k=0</sub><sup>K−1</sup> e[k] &nbsp; · &nbsp; e<sub>max</sub> = max e[k]</div>
+        <dl class="terms">
+          <dt>t<sub>f</sub>, k, K</dt><dd>t<sub>f</sub> là thời gian từ lúc xuất phát đến khi vật tới đích. Với bước lấy mẫu đều Δt, k là số thứ tự mẫu từ 0 đến K − 1 và K là số mẫu dùng để tính sai số.</dd>
+          <dt>ē, ∑, e<sub>max</sub></dt><dd>∑ là phép cộng các mẫu. ē (e trung bình) phản ánh cả hành trình. e<sub>max</sub> là giá trị lớn nhất, giúp nhận ra một lần lệch mạnh ngay cả khi trung bình nhỏ.</dd>
+        </dl>
+        <p>Mục tiêu là giảm sai số tích lũy ∫₀<sup>t<sub>f</sub></sup> e(t) dt, xấp xỉ bằng t<sub>f</sub> × ē. Để đánh giá một lượt, cần đọc cả ba chỉ số. Chỉ nhìn thời gian về đích sẽ bỏ qua chất lượng phối hợp.</p>
+      </section>
+
+      <section data-title="12 thí nghiệm" id="study">
+        <div class="guideSource">Mục 6 và 7 · Bảng 4 và 5</div>
+        <h2>Tác giả đã thử nghiệm và thu được kết quả gì?</h2>
+        <p>Trong các thí nghiệm (TN), <strong>p<sub>drop</sub></strong> là mức gián đoạn được thiết lập theo phần trăm, còn <strong>t<sub>drop</sub></strong> là thời lượng mỗi lần ngắt, tính bằng giây. Mức 20% không có nghĩa mạng chắc chắn ngừng hoạt động đúng 20% hành trình.</p>
+        <h3>TN 1–10 · Mô phỏng trong kho bằng CoppeliaSim</h3>
+        <p><strong>Điều kiện.</strong> Ba robot KUKA YouBot dùng bánh Mecanum. R0 dẫn đường, R1 và R2 giữ hai bên vật. Các vách ngăn buộc nhóm phải đổi hướng. Mạng dùng vòng có cạnh ngược.</p>
+        <p><strong>Quá trình.</strong> TN 1 giữ mạng liên tục để làm mốc. Chín cấu hình còn lại ghép ba mức ngắt 10%, 15%, 20% với ba thời lượng 0,1 s, 0,5 s, 1,0 s. Chương trình ngắt ngẫu nhiên từng liên kết. Tác giả chọn TN 9 để minh họa quỹ đạo và sai số ở Hình 8, 9.</p>
+        <p><strong>Kết quả.</strong> Giữ mức ngắt 20% và tăng thời lượng từ 0,1 s lên 1,0 s (TN 8 và 10), sai số cực đại tăng từ 0,072 lên 0,099. TN 10 có sai số lớn nhất trong nhóm mô phỏng. Trong bộ số liệu này, thời lượng ngắt là yếu tố đáng chú ý.</p>
+        <h3>TN 11–12 · Thử trên ba robot Romi thật</h3>
+        <p><strong>Điều kiện.</strong> R0 dùng cảm biến ánh sáng bám theo vạch có sẵn để vòng qua chướng ngại. R1 và R2 dùng tay kẹp giữ quai giỏ. Nền tảng vi sai có hai bánh chủ động.</p>
+        <p><strong>Quá trình.</strong> TN 11 không gây gián đoạn. Ở TN 12, từng robot từ chối nhận bản tin với mức 20% trong mỗi đợt 0,5 giây. Cách tạo gián đoạn ở đây tác động lên phía nhận của robot.</p>
+        <p><strong>Kết quả.</strong> Cả hai lượt đều đưa giỏ đến đích. Khi có gián đoạn, thời gian tăng 1,3 giây và sai số trung bình tăng 0,005. Hai lượt này kiểm tra khả năng phối hợp trên phần cứng với đường định trước.</p>
+        <div class="scroll" role="region" aria-label="Các kết quả chính của tác giả" tabindex="0">
+          <table class="studyData">
+            <caption>Số liệu tác giả công bố · Trích Bảng 4 và 5</caption>
+            <thead><tr><th>TN</th><th>p<sub>drop</sub></th><th>t<sub>drop</sub> (s)</th><th>t<sub>f</sub> (s)</th><th>ē</th><th>e<sub>max</sub></th></tr></thead>
+            <tbody>
+              <tr><th scope="row">1 · Kho</th><td>0%</td><td>0</td><td>143,85</td><td>0,055</td><td>0,070</td></tr>
+              <tr><th scope="row">8 · Kho</th><td>20%</td><td>0,1</td><td>143,85</td><td>0,056</td><td>0,072</td></tr>
+              <tr><th scope="row">9 · Kho</th><td>20%</td><td>0,5</td><td>144,10</td><td>0,056</td><td>0,078</td></tr>
+              <tr><th scope="row">10 · Kho</th><td>20%</td><td>1,0</td><td>145,50</td><td>0,064</td><td>0,099</td></tr>
+              <tr><th scope="row">11 · Romi</th><td>0%</td><td>0</td><td>54,90</td><td>0,069</td><td>0,046*</td></tr>
+              <tr><th scope="row">12 · Romi</th><td>20%</td><td>0,5</td><td>56,20</td><td>0,074</td><td>0,132</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="referenceLine">* Bảng 5 ghi cực đại TN 11 thấp hơn trung bình, điều không thể xảy ra với cùng dãy mẫu. Bảng trên giữ nguyên số gốc. Khi báo cáo, nên so sánh TN 11 và 12 bằng thời gian và sai số trung bình. <a href="#experiments">Xem đủ 12 TN và kết quả Python →</a></p>
+        <p class="worked"><strong>Kết luận.</strong> Trong các cấu hình đã thử, nhóm robot vẫn hoàn thành nhiệm vụ khi liên lạc gián đoạn. Các đợt ngắt dài có thể làm đội hình lệch nhiều hơn. Muốn so sánh công bằng, hãy đối chiếu các lượt cùng nền tảng và cùng tuyến đường.</p>
+      </section>
+
+      <section data-title="Hỏi đáp khi báo cáo" id="defense">
+        <div class="guideSource">Thảo luận · Mục 8 và 9</div>
+        <h2>Câu hỏi khi bảo vệ bài tập lớn</h2>
+        <h3>Đóng góp chính của nghiên cứu là gì?</h3>
+        <p>Tác giả kết hợp tìm đường, trao đổi trạng thái và điều khiển cục bộ thành một hệ vận chuyển có thể tiếp tục hoạt động trong lúc thiếu bản tin. Phương pháp được kiểm tra trên cả mô phỏng và robot thật.</p>
+        <h3>Có R0 dẫn đường, vì sao vẫn gọi là phi tập trung?</h3>
+        <p>R0 cung cấp mốc di chuyển. Mỗi robot tự tính lệnh bánh xe từ dữ liệu cục bộ và bản tin nhận được. Hệ thử nghiệm thật dùng MQTT, giao thức chuyển bản tin qua một máy môi giới. Máy môi giới có thể là điểm nghẽn truyền thông dù các quyết định điều khiển được phân tán.</p>
+        <h3>Đề tài này liên quan gì đến an ninh mạng?</h3>
+        <p>Trọng tâm là <strong>tính sẵn sàng</strong>. Khi bản tin không tới, robot có thể dùng dữ liệu cũ và làm biến dạng đội hình. Thuật toán dự phòng giúp hạn chế hệ quả vật lý. Bài báo tạo gián đoạn ngẫu nhiên, chưa kiểm chứng khả năng nhận diện tấn công từ chối dịch vụ (DoS), phát hiện tin giả hay chống robot độc hại.</p>
+        <h3>Có bảo đảm an toàn nếu mất mạng vô thời hạn không?</h3>
+        <p>Không. Vị trí dự đoán có thể sai khi robot khác đổi hướng hoặc tốc độ. Ngưỡng dừng chỉ dựa trên thông tin đang có. Bài báo giả định mạng kết nối lại trong thời gian hợp lý và nêu khả năng cần can thiệp thủ công nếu mất kết nối kéo dài. Kết quả thực nghiệm mới giới hạn ở nhóm ba robot.</p>
+        <h3>Vì sao số liệu trên web khác số liệu bài báo?</h3>
+        <p>Web tính lại chuyển động bằng Python 2D với bản đồ dựng theo Hình 8, lưới 0,1 m, bước thời gian 0,05 s và bộ mã hóa bánh xe lý tưởng. Tâm hàng là trung điểm R1 và R2. Bản dựng chọn kích thước, hệ số PI, tốc độ, ngưỡng dừng và lịch ngẫu nhiên riêng. Cứ mỗi 0,5 s từ giây 0,5, chương trình xét ngắt theo từng cạnh trong kho hoặc theo từng robot nhận tin khi bám vạch.</p>
+        <p>Mô hình dùng bản đồ có sẵn và bỏ qua trượt bánh cùng lực tại tay kẹp. Trong tab Thí nghiệm, khi trình bày kết quả nghiên cứu, dùng cột <strong>Bài báo</strong>. Khi mô tả những gì đang chạy trên màn hình, dùng cột <strong>Python 2D</strong>.</p>
+        <p class="referenceLine">Nguồn tham khảo · <a href="https://doi.org/10.3390/robotics15010004" target="_blank" rel="noopener">Liu &amp; Miah, Robotics 15(1), 4 (2026)</a>. Phần diễn giải tiếng Việt, sơ đồ và bảng rút gọn dựa trên bài báo theo <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Các ví dụ tính tay phục vụ minh họa.</p>
+      </section>
     </article>
   </section>
 </main>
