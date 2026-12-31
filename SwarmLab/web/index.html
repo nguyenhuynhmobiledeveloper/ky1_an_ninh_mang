@@ -89,16 +89,19 @@
         <h3><i data-icon="activity"></i>Sai số đồng thuận</h3>
         <div><strong id="error">—</strong> <span>m</span><small id="errorNote">Ngưỡng ≤ 0.10 m</small></div>
         <canvas id="errorPlot" aria-label="Sai số theo thời gian"></canvas>
+        <p>Mỗi robot suy ra tâm đội hình từ vị trí hiện tại và vị trí được giao trong đội hình. Sai số là khoảng cách lớn nhất giữa hai tâm mà các robot suy ra. Sai số càng nhỏ, đội hình càng sát mục tiêu. Nhóm hội tụ khi sai số duy trì ở mức ≤ 0,10 m đến hết lượt chạy.</p>
       </article>
       <article class="card metric">
         <h3><i data-icon="distance" class="green"></i>Khoảng cách gần nhất</h3>
         <div><strong id="distance">—</strong> <span>m</span><small id="distanceNote">An toàn ≥ 0.80 m</small></div>
         <canvas id="distancePlot" aria-label="Khoảng cách giữa hai robot gần nhất"></canvas>
+        <p>Đây là khoảng cách giữa tâm của hai robot gần nhau nhất tại thời điểm đang xem. Nếu giá trị dưới 0,80 m, ít nhất một cặp robot đã ở quá gần nhau và vi phạm ngưỡng an toàn.</p>
       </article>
       <article class="card metric">
         <h3><i data-icon="network" class="purple"></i>Liên kết hoạt động</h3>
         <div><strong id="active">—</strong> <span id="total"></span><small id="activeNote"></small></div>
         <canvas id="activePlot" aria-label="Số liên kết hoạt động theo thời gian"></canvas>
+        <p>Chỉ số này cho biết có bao nhiêu đường liên lạc trực tiếp giữa các robot đang hoạt động trên tổng số đường đã thiết lập. Ví dụ, 7/9 nghĩa là 2 đường đang bị ngắt. Khi mất liên kết, các robot có thể mất nhiều thời gian hơn để đạt đội hình mục tiêu.</p>
       </article>
     </div>
     <div class="foot">

@@ -111,6 +111,7 @@ h3 i{width:30px;height:30px}
 .metric>div{display:flex;align-items:baseline;gap:6px;color:var(--muted);margin:7px 0}
 .metric strong{font-size:26px;letter-spacing:-.6px;color:var(--text)}
 .metric small{margin-left:auto;font-weight:500}
+.metrics .metric>p{margin:12px 0 4px;padding-top:12px;border-top:1px solid var(--border);font-size:14px;line-height:1.55;color:var(--muted)}
 .metric canvas{display:block;width:100%;height:106px;cursor:crosshair}
 .note{gap:7px;color:var(--muted);font-size:13px;margin:18px 0 32px}
 .note svg{width:16px}
