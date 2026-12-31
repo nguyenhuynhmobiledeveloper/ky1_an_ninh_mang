@@ -19,8 +19,14 @@ def geometry(n):
                  (2.85, 2.25), (-2.10, 2.45), (-5.35, -.25)]
     else:
         start = [(5.3 * cos(a), 2.45 * sin(a)) for a in angles]
+    # Điều khiển đội hình (Formation Control).
+    # Mỗi robot có một vị trí r_i trên đường tròn bán kính 2,32 m tính từ tâm chung. 
+    # Các góc cách đều tạo thành đa giác đều, còn vị trí tâm chung có thể thay đổi.
     # Tâm ảo của robot i là p_i - r_i. Khi các tâm trùng nhau, đội hình đã đúng.
     offsets = [(2.32 * cos(a + radians(139)), 2.32 * sin(a + radians(139))) for a in angles]
+    # Lý thuyết đồ thị (Graph Theory). Mỗi robot là một đỉnh, mỗi cặp (i, j)
+    # là một cạnh liên lạc hai chiều. ring nối thành vòng kín, chords thêm
+    # đường nối tắt để một số robot trao đổi trực tiếp với nhau.
     ring = [(i, (i + 1) % n) for i in range(n)]
     chords = [(i, (i + 2) % n) for i in range(0, n, 2)]
     return start, offsets, ring + (chords[:1] if n == 4 else chords)
@@ -29,10 +35,16 @@ def geometry(n):
 def outage(t):
     return next((k for k, (a, b) in enumerate(WINDOWS) if a <= t < b), None)
 
-
+# Giả lập mất gói tin - tấn công dos
 def network(edges, n, loss, dos, tick):
     """0 = bình thường, 1 = mất gói, 2 = bị chặn. Cùng seed cho các ca đối chứng."""
+    # Mất gói ngẫu nhiên (Random Packet Loss). 
+    # Mỗi cạnh được lấy mẫu với xác suất mất gói loss/100. 
+    # Dùng lại cùng seed trong mỗi khoảng 0,5 s để giữ nguyên trạng thái các cạnh và tái lập kết quả khi chạy lại.
     rng = Random(SEED + tick // (FPS // 2))
+    # Từ chối dịch vụ (DoS). 
+    # Trong từng khoảng WINDOWS, cô lập một robot bằng cách đánh dấu mọi cạnh đi qua nó là 2, ưu tiên hơn trạng thái mất gói.
+    # Với 6 robot, các chỉ số 1, 3, 5 lần lượt tương ứng với R2, R4, R6.
     block = outage(tick / FPS) if dos else None
     target = (2 * block + 1) % n if block is not None else None
     states = []
@@ -45,6 +57,9 @@ def network(edges, n, loss, dos, tick):
 def evaluate(p, offsets, edges, states, safety):
     """Tính đồng thời vận tốc từng robot và các chỉ số giám sát toàn mạng."""
     n = len(p)
+    # Đồng thuận phân tán (Distributed Consensus). 
+    # Mỗi robot tự suy ra tâm q_i từ vị trí thực p_i và độ lệch r_i. 
+    # Robot điều chỉnh theo tâm của các hàng xóm còn liên lạc để cả nhóm thống nhất tâm và giữ đội hình.
     q = [(x - a, y - b) for (x, y), (a, b) in zip(p, offsets)]
     v = [[0., 0.] for _ in p]
 
@@ -54,7 +69,9 @@ def evaluate(p, offsets, edges, states, safety):
         v[j][0] -= x
         v[j][1] -= y
 
-    # -K L(t) q, tính trực tiếp theo các cạnh còn trao đổi được dữ liệu.
+    # Ma trận Laplacian L(t) = D(t) - A(t), với A là ma trận kề và D là ma trận đường chéo chứa số hàng xóm đang kết nối của từng robot.
+    # Mỗi cạnh đóng góp K(q_j - q_i) cho i và lượng đối dấu cho j.
+    # Tổng các đóng góp bằng -K L(t) q, nên không cần tạo ma trận trong bộ nhớ.
     for (i, j), state in zip(edges, states):
         if state == 0:
             add_pair(i, j, K * (q[j][0] - q[i][0]), K * (q[j][1] - q[i][1]))
@@ -66,6 +83,9 @@ def evaluate(p, offsets, edges, states, safety):
             dx, dy = x - p[j][0], y - p[j][1]
             d = hypot(dx, dy)
             nearest = min(nearest, d)
+            # Lực đẩy nhân tạo (Artificial Repulsive Force).
+            # Khi d < 1,25 m, thêm vận tốc ngược chiều cho hai robot để chúng tách ra trước ngưỡng an toàn 0,80 m.
+            # Càng gần, lực đẩy càng mạnh. Nếu d = 0, chọn trục x làm hướng tách để tránh chia cho 0.
             # Cảm biến tương đối vẫn hoạt động khi mất liên lạc vô tuyến.
             if safety and d < SENSE:
                 gain = REPULSION * (SENSE - d)
@@ -82,12 +102,17 @@ def simulate(n=6, loss=0, dos=True, safety=True):
     p, offsets, edges = geometry(n)
     frames = []
     for tick in range(DURATION * FPS + 1):
+        # Đồ thị chuyển mạch (Switching Topology). 
+        # Danh sách cạnh cố định, nhưng mỗi thời điểm chỉ các cạnh có trạng thái 0 tham gia đồng thuận.
+        # Khi liên kết mất hoặc phục hồi, tập hàng xóm và L(t) thay đổi theo.
         states = network(edges, n, loss, dos, tick)
         for step in range(SUBSTEPS):
             v, err, d = evaluate(p, offsets, edges, states, safety)
             if step == 0:
                 frames.append(dict(t=tick / FPS, p=[[round(x, 5), round(y, 5)] for x, y in p],
                                    links=states, error=round(err, 5), distance=round(d, 5)))
+            # Euler tiến (Forward Euler). Dùng vận tốc hiện tại để ước tính vị trí kế tiếp của mọi robot theo p(t + DT) = p(t) + DT * v(t).
+            # Hai bước 0,025 s giữa các mẫu cho phép tính lại vận tốc giữa chừng.
             p = [(x + DT * vx, y + DT * vy) for (x, y), (vx, vy) in zip(p, v)]
     last = max((k for k, f in enumerate(frames) if f['error'] > TOL), default=-1)
     summary = dict(minimum=min(f['distance'] for f in frames),
