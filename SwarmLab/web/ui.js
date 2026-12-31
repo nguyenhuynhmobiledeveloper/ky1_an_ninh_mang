@@ -18,6 +18,9 @@ const paths = {
   distance:'M2 5v14M22 5v14M5 12h14m-4-4 4 4-4 4M9 8l-4 4 4 4',
   info:'M22 12A10 10 0 1 0 2 12a10 10 0 0 0 20 0M12 11v5m0-9v.2'
 };
+
+
+// File gửi yêu cầu mô phỏng đến Python - nhận và xử lý dữ liệu JSON - Vẽ biểu đồ và hiển thị các chỉ số
 function icon(key) {
   const fill = ['play','pause'].includes(key) ? 'currentColor' : 'none';
   return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="'+fill+'" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>';
@@ -276,6 +279,8 @@ function playback(run){
   render();
   if(playing){lastTime=performance.now();animation=requestAnimationFrame(advance)}
 }
+
+// Sử dụng hàm requestAnimationFrame() để cập nhật hình ảnh theo nhịp làm mới của trình duyệt - giúp chuyển động mượt mà
 function advance(now){
   seconds=Math.min(sim.duration,seconds+Math.min(Math.max(0,now-lastTime),200)*.001*Number($('speed').value));
   lastTime=now;

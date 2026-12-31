@@ -1,363 +1,896 @@
 <!doctype html>
 <html lang="vi">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>SwarmLab · Đồng thuận mạng đa robot</title>
-  <link rel="icon" href="/mark.svg">
-  <link rel="stylesheet" href="/style.css">
-  <script defer src="/ui.js"></script>
-</head>
-<body>
-<header>
-  <div class="wrap bar">
-    <a href="#simulation" class="brand"><img src="mark.svg" alt="">SwarmLab</a>
-    <nav>
-      <a href="#simulation" data-icon="network">Mô phỏng</a>
-      <a href="#scenarios" data-icon="script">Kịch bản</a>
-      <a href="#compare" data-icon="chart">So sánh</a>
-      <a href="#theory" data-icon="book">Nguyên lý</a>
-    </nav>
-    <span class="status" id="status">Đang kết nối</span>
-  </div>
-</header>
-<main class="wrap">
-  <div class="intro">
-    <div><h1 id="title">Đồng thuận mạng đa robot</h1>
-    <p id="subtitle">Phối hợp an toàn khi truyền thông gián đoạn và chịu tác động của DoS.</p></div>
-    <button class="btn" id="printReport" hidden data-icon="printer">In báo cáo</button>
-    <button class="btn" id="export" data-icon="download" disabled>Xuất CSV</button>
-  </div>
-  <div role="alert" hidden id="alert">Không thể tải dữ liệu. Hãy kiểm tra máy chủ Python. <button id="retry">Thử lại</button></div>
-  <section id="simulation">
-    <div class="dashboard">
-      <article class="card stage" id="stage">
-        <div class="map">
-          <canvas id="field" aria-label="Vị trí robot và trạng thái các liên kết mạng"></canvas>
-          <div class="hud"><span id="phase" class="chip">Sẵn sàng</span>
-            <span id="event" class="chip"></span></div>
-          <button class="square expand" id="expand" data-icon="expand" aria-label="Phóng to mô phỏng" title="Phóng to mô phỏng"></button>
-          <div class="legend"><span>Kết nối</span><span>DoS</span><span>Mất gói</span><span>Vùng an toàn</span></div>
-          <span class="ruler" id="ruler">1 m</span>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SwarmLab · Đồng thuận mạng đa robot</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/ui.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a href="#simulation" class="brand"
+          ><img src="mark.svg" alt="" />SwarmLab</a
+        >
+        <nav>
+          <a href="#simulation" data-icon="network">Mô phỏng</a>
+          <a href="#scenarios" data-icon="script">Kịch bản</a>
+          <a href="#compare" data-icon="chart">So sánh</a>
+          <a href="#theory" data-icon="book">Nguyên lý</a>
+        </nav>
+        <span class="status" id="status">Đang kết nối</span>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="intro">
+        <div>
+          <h1 id="title">Đồng thuận mạng đa robot</h1>
+          <p id="subtitle">
+            Phối hợp an toàn khi truyền thông gián đoạn và chịu tác động của
+            DoS.
+          </p>
         </div>
-        <div class="transport">
-          <button id="play" class="btn primary" data-icon="play" disabled>Bắt đầu</button>
-          <button id="reset" class="square" data-icon="reset" aria-label="Về đầu" title="Về đầu"></button>
-          <output id="time">0.00 s</output>
-          <input type="range" min="0" max="480" value="0" id="seek" aria-label="Thời gian mô phỏng">
-          <span id="end">24 s</span>
-          <label class="select speed"><select id="speed" aria-label="Tốc độ phát">
-            <option value=".25">0.25×</option><option value=".5">0.5×</option>
-            <option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
-          </select></label>
+        <button class="btn" id="printReport" hidden data-icon="printer">
+          In báo cáo
+        </button>
+        <button class="btn" id="export" data-icon="download" disabled>
+          Xuất CSV
+        </button>
+      </div>
+      <div role="alert" hidden id="alert">
+        Không thể tải dữ liệu. Hãy kiểm tra máy chủ Python.
+        <button id="retry">Thử lại</button>
+      </div>
+      <section id="simulation">
+        <div class="dashboard">
+          <article class="card stage" id="stage">
+            <div class="map">
+              <canvas
+                id="field"
+                aria-label="Vị trí robot và trạng thái các liên kết mạng"
+              ></canvas>
+              <div class="hud">
+                <span id="phase" class="chip">Sẵn sàng</span>
+                <span id="event" class="chip"></span>
+              </div>
+              <button
+                class="square expand"
+                id="expand"
+                data-icon="expand"
+                aria-label="Phóng to mô phỏng"
+                title="Phóng to mô phỏng"
+              ></button>
+              <div class="legend">
+                <span>Kết nối</span><span>DoS</span><span>Mất gói</span
+                ><span>Vùng an toàn</span>
+              </div>
+              <span class="ruler" id="ruler">1 m</span>
+            </div>
+            <div class="transport">
+              <button id="play" class="btn primary" data-icon="play" disabled>
+                Bắt đầu
+              </button>
+              <button
+                id="reset"
+                class="square"
+                data-icon="reset"
+                aria-label="Về đầu"
+                title="Về đầu"
+              ></button>
+              <output id="time">0.00 s</output>
+              <input
+                type="range"
+                min="0"
+                max="480"
+                value="0"
+                id="seek"
+                aria-label="Thời gian mô phỏng"
+              />
+              <span id="end">24 s</span>
+              <label class="select speed"
+                ><select id="speed" aria-label="Tốc độ phát">
+                  <option value=".25">0.25×</option>
+                  <option value=".5">0.5×</option>
+                  <option value="1" selected>1×</option>
+                  <option value="2">2×</option>
+                  <option value="4">4×</option>
+                </select></label
+              >
+            </div>
+          </article>
+          <aside class="card config">
+            <div class="confighead">
+              <h2 data-icon="sliders">Cấu hình mô phỏng</h2>
+              <button
+                id="defaults"
+                title="Khôi phục cấu hình ban đầu"
+                aria-label="Khôi phục cấu hình ban đầu"
+                data-icon="reset"
+              ></button>
+            </div>
+            <div class="configbody">
+              <div>
+                <label for="preset">Kịch bản</label>
+                <div class="select">
+                  <select id="preset">
+                    <option>Mạng ổn định</option>
+                    <option>Mất gói ngẫu nhiên</option>
+                    <option>DoS không bảo vệ</option>
+                    <option selected>DoS có bảo vệ</option>
+                    <option hidden disabled>Tùy chỉnh</option>
+                  </select>
+                </div>
+              </div>
+              <div class="slider">
+                <label for="count"
+                  >Số robot <output id="countOut">6</output></label
+                >
+                <input
+                  type="range"
+                  min="4"
+                  max="10"
+                  step="2"
+                  value="6"
+                  id="count"
+                />
+                <div class="ticks">
+                  <span>4</span><span>6</span><span>8</span><span>10</span>
+                </div>
+              </div>
+              <div class="slider">
+                <label for="loss"
+                  >Tỷ lệ mất gói <output id="lossOut">0%</output></label
+                >
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value="0"
+                  id="loss"
+                />
+                <div class="ticks"><span>0%</span><span>100%</span></div>
+              </div>
+              <div class="switches">
+                <label
+                  ><i data-icon="wifi" class="red"></i
+                  ><span
+                    >Gián đoạn DoS<small
+                      >Cô lập một robot mỗi 8 giây</small
+                    ></span
+                  >
+                  <input type="checkbox" role="switch" id="dos" checked
+                /></label>
+                <label
+                  ><i data-icon="shield" class="green"></i
+                  ><span>Tránh va chạm<small>Dùng cảm biến cục bộ</small></span>
+                  <input type="checkbox" role="switch" id="safety" checked
+                /></label>
+              </div>
+              <div class="layers">
+                <label
+                  ><input type="checkbox" id="trails" checked /> Quỹ đạo</label
+                >
+                <label
+                  ><input type="checkbox" id="rings" checked /> Vùng an
+                  toàn</label
+                >
+              </div>
+            </div>
+          </aside>
         </div>
-      </article>
-      <aside class="card config">
-        <div class="confighead"><h2 data-icon="sliders">Cấu hình mô phỏng</h2>
-        <button id="defaults" title="Khôi phục cấu hình ban đầu" aria-label="Khôi phục cấu hình ban đầu" data-icon="reset"></button></div>
-        <div class="configbody">
-          <div><label for="preset">Kịch bản</label>
-            <div class="select"><select id="preset">
-              <option>Mạng ổn định</option><option>Mất gói ngẫu nhiên</option>
-              <option>DoS không bảo vệ</option><option selected>DoS có bảo vệ</option>
-              <option hidden disabled>Tùy chỉnh</option>
-            </select></div>
-          </div>
-          <div class="slider"><label for="count">Số robot <output id="countOut">6</output></label>
-            <input type="range" min="4" max="10" step="2" value="6" id="count">
-            <div class="ticks"><span>4</span><span>6</span><span>8</span><span>10</span></div>
-          </div>
-          <div class="slider"><label for="loss">Tỷ lệ mất gói <output id="lossOut">0%</output></label>
-            <input type="range" min="0" max="100" step="5" value="0" id="loss">
-            <div class="ticks"><span>0%</span><span>100%</span></div>
-          </div>
-          <div class="switches">
-            <label><i data-icon="wifi" class="red"></i><span>Gián đoạn DoS<small>Cô lập một robot mỗi 8 giây</small></span>
-              <input type="checkbox" role="switch" id="dos" checked></label>
-            <label><i data-icon="shield" class="green"></i><span>Tránh va chạm<small>Dùng cảm biến cục bộ</small></span>
-              <input type="checkbox" role="switch" id="safety" checked></label>
-          </div>
-          <div class="layers">
-            <label><input type="checkbox" id="trails" checked> Quỹ đạo</label>
-            <label><input type="checkbox" id="rings" checked> Vùng an toàn</label>
-          </div>
+        <div class="metrics">
+          <article class="card metric">
+            <h3><i data-icon="activity"></i>Sai số đồng thuận</h3>
+            <div>
+              <strong id="error">—</strong> <span>m</span
+              ><small id="errorNote">Ngưỡng ≤ 0.10 m</small>
+            </div>
+            <canvas id="errorPlot" aria-label="Sai số theo thời gian"></canvas>
+            <!-- <p>Mỗi robot suy ra tâm đội hình từ vị trí hiện tại và vị trí được giao trong đội hình. Sai số là khoảng cách lớn nhất giữa hai tâm mà các robot suy ra. Sai số càng nhỏ, đội hình càng sát mục tiêu. Nhóm hội tụ khi sai số duy trì ở mức ≤ 0,10 m đến hết lượt chạy.</p> -->
+          </article>
+          <article class="card metric">
+            <h3>
+              <i data-icon="distance" class="green"></i>Khoảng cách gần nhất
+            </h3>
+            <div>
+              <strong id="distance">—</strong> <span>m</span
+              ><small id="distanceNote">An toàn ≥ 0.80 m</small>
+            </div>
+            <canvas
+              id="distancePlot"
+              aria-label="Khoảng cách giữa hai robot gần nhất"
+            ></canvas>
+            <!-- <p>Đây là khoảng cách giữa tâm của hai robot gần nhau nhất tại thời điểm đang xem. Nếu giá trị dưới 0,80 m, ít nhất một cặp robot đã ở quá gần nhau và vi phạm ngưỡng an toàn.</p> -->
+          </article>
+          <article class="card metric">
+            <h3>
+              <i data-icon="network" class="purple"></i>Liên kết hoạt động
+            </h3>
+            <div>
+              <strong id="active">—</strong> <span id="total"></span
+              ><small id="activeNote"></small>
+            </div>
+            <canvas
+              id="activePlot"
+              aria-label="Số liên kết hoạt động theo thời gian"
+            ></canvas>
+            <!-- <p>Chỉ số này cho biết có bao nhiêu đường liên lạc trực tiếp giữa các robot đang hoạt động trên tổng số đường đã thiết lập. Ví dụ, 7/9 nghĩa là 2 đường đang bị ngắt. Khi mất liên kết, các robot có thể mất nhiều thời gian hơn để đạt đội hình mục tiêu.</p> -->
+          </article>
         </div>
-      </aside>
-    </div>
-    <div class="metrics">
-      <article class="card metric">
-        <h3><i data-icon="activity"></i>Sai số đồng thuận</h3>
-        <div><strong id="error">—</strong> <span>m</span><small id="errorNote">Ngưỡng ≤ 0.10 m</small></div>
-        <canvas id="errorPlot" aria-label="Sai số theo thời gian"></canvas>
-        <p>Mỗi robot suy ra tâm đội hình từ vị trí hiện tại và vị trí được giao trong đội hình. Sai số là khoảng cách lớn nhất giữa hai tâm mà các robot suy ra. Sai số càng nhỏ, đội hình càng sát mục tiêu. Nhóm hội tụ khi sai số duy trì ở mức ≤ 0,10 m đến hết lượt chạy.</p>
-      </article>
-      <article class="card metric">
-        <h3><i data-icon="distance" class="green"></i>Khoảng cách gần nhất</h3>
-        <div><strong id="distance">—</strong> <span>m</span><small id="distanceNote">An toàn ≥ 0.80 m</small></div>
-        <canvas id="distancePlot" aria-label="Khoảng cách giữa hai robot gần nhất"></canvas>
-        <p>Đây là khoảng cách giữa tâm của hai robot gần nhau nhất tại thời điểm đang xem. Nếu giá trị dưới 0,80 m, ít nhất một cặp robot đã ở quá gần nhau và vi phạm ngưỡng an toàn.</p>
-      </article>
-      <article class="card metric">
-        <h3><i data-icon="network" class="purple"></i>Liên kết hoạt động</h3>
-        <div><strong id="active">—</strong> <span id="total"></span><small id="activeNote"></small></div>
-        <canvas id="activePlot" aria-label="Số liên kết hoạt động theo thời gian"></canvas>
-        <p>Chỉ số này cho biết có bao nhiêu đường liên lạc trực tiếp giữa các robot đang hoạt động trên tổng số đường đã thiết lập. Ví dụ, 7/9 nghĩa là 2 đường đang bị ngắt. Khi mất liên kết, các robot có thể mất nhiều thời gian hơn để đạt đội hình mục tiêu.</p>
-      </article>
-    </div>
-    <div class="foot">
-      <p class="note" data-icon="info">Bấm vào biểu đồ để tua trong 24 giây. Đổi cấu hình sẽ tính lại cả lượt chạy.</p>
-      <button id="closest" class="btn" disabled></button>
-    </div>
-  </section>
-  <section id="scenarios" hidden>
-    <div class="chapters" role="group" aria-label="Các phần bài báo cáo">
-      <button data-icon="network" aria-current="step">Mô hình</button>
-      <button><span>1</span>Mạng ổn định</button>
-      <button><span>2</span>Mất gói</button>
-      <button><span>3</span>DoS không bảo vệ</button>
-      <button><span>4</span>DoS có bảo vệ</button>
-      <button data-icon="chart">Kết luận</button>
-    </div>
-    <div class="reportLayout">
-      <article class="card speech">
-        <div class="speechBar">
-          <span id="part" aria-live="polite">Phần 1 / 6</span>
-          <div class="typeSize">
-            <button id="smaller" aria-label="Giảm cỡ chữ">A−</button>
-            <button id="larger" aria-label="Tăng cỡ chữ">A+</button>
-          </div>
+        <div class="foot">
+          <p class="note" data-icon="info">
+            Bấm vào biểu đồ để tua trong 24 giây. Đổi cấu hình sẽ tính lại cả
+            lượt chạy.
+          </p>
+          <button id="closest" class="btn" disabled></button>
         </div>
-        <section class="chapter">
-          <h2>Mô hình đồng thuận và phối hợp an toàn</h2>
-          <h3>Mục tiêu</h3>
-          <p>Đánh giá khả năng hình thành đội hình và duy trì khoảng cách an toàn của mạng đa robot khi liên lạc bị gián đoạn.</p>
-          <h3>Điều kiện đầu vào</h3>
-          <p>Sáu robot R1–R6 xuất phát từ các vị trí cố định trên mặt phẳng, với 9 liên kết truyền thông. Mỗi lượt kéo dài <strong>24 giây</strong>. Vận tốc tối đa của mỗi robot là 1,25 m/s. Đội hình mục tiêu là lục giác đều có cạnh 2,32 m.</p>
-          <h3>Quá trình phối hợp</h3>
-          <p>Mỗi robot dùng vị trí hiện tại và độ lệch quy định cho đỉnh được giao để ước tính tâm đội hình. Giá trị này gọi là <strong>tâm ảo</strong>. Robot so sánh tâm ảo với các robot còn liên lạc được rồi điều chỉnh vận tốc. Khi các tâm ảo trùng nhau, sáu robot tạo thành lục giác đều.</p>
-          <h3>Tiêu chí đánh giá</h3>
-          <p><strong>Đồng thuận.</strong> Sai số là khoảng cách lớn nhất giữa hai tâm ảo. Thời điểm hội tụ là thời điểm đầu tiên sai số giảm xuống 0,10 m hoặc thấp hơn và duy trì trong ngưỡng đến hết lượt.</p>
-          <p><strong>An toàn.</strong> Tại mỗi lần đo, chương trình tính khoảng cách giữa các cặp robot. Nếu có ít nhất một cặp cách nhau dưới 0,80 m, hệ thống ghi nhận vi phạm ngưỡng.</p>
-        </section>
-        <section class="chapter" hidden>
-          <h2>1. Mạng hoạt động ổn định</h2>
-          <h3>Điều kiện đầu vào</h3>
-          <p>Cả 9 liên kết giữa 6 robot đều hoạt động. Tỷ lệ mất gói bằng <strong>0%</strong>. Chế độ mô phỏng DoS tắt, cơ chế tránh va chạm bật.</p>
-          <h3>Quá trình</h3>
-          <p>Các robot liên tục trao đổi tâm ảo qua những liên kết màu xanh và điều chỉnh vận tốc để hình thành lục giác. Khi hai robot cách nhau dưới 1,25 m, lực đẩy cục bộ giúp chúng tách xa nhau.</p>
-          <p>Một số quỹ đạo cắt nhau. Để đánh giá an toàn, chương trình so sánh vị trí của các robot tại cùng một thời điểm trong suốt hành trình.</p>
-          <h3>Kết quả</h3>
-          <p>Hệ thống hội tụ sau <strong>14,75 giây</strong>. Khoảng cách nhỏ nhất giữa hai robot xấp xỉ <strong>1,00 m</strong>. Không có mẫu đo nào dưới ngưỡng 0,80 m.</p>
-          <h3>Kết luận</h3>
-          <p>Trong điều kiện mạng ổn định, nhóm đạt đội hình mục tiêu và duy trì khoảng cách an toàn. Thời gian hội tụ 14,75 giây là mốc đối chiếu cho các kịch bản gián đoạn có bật tránh va chạm.</p>
-        </section>
-        <section class="chapter" hidden>
-          <h2>2. Mất gói ngẫu nhiên</h2>
-          <h3>Điều kiện đầu vào</h3>
-          <p>Giữ nguyên vị trí xuất phát và cơ chế tránh va chạm của kịch bản 1. Chế độ DoS tắt. Ba lượt thử lần lượt sử dụng xác suất mất gói <strong>10%, 30% và 50%</strong> trên mỗi liên kết.</p>
-          <h3>Quá trình</h3>
-          <p>Cứ 0,5 giây, chương trình xác định lại trạng thái từng liên kết. Với mức 30%, mỗi liên kết có 30% khả năng bị ngắt trong nửa giây tiếp theo. Nét đứt màu xám biểu thị liên kết bị ngắt. Robot tiếp tục điều chỉnh vận tốc theo dữ liệu nhận được qua các liên kết màu xanh.</p>
-          <h3>Kết quả</h3>
-          <ul>
-            <li><strong>10%</strong> — Nhóm hội tụ sau 16,25 giây.</li>
-            <li><strong>30%</strong> — Nhóm hội tụ sau 20,15 giây, chậm hơn 5,40 giây so với mạng ổn định.</li>
-            <li><strong>50%</strong> — Tại giây thứ 24, sai số còn 0,706 m, cao hơn ngưỡng hội tụ 0,10 m.</li>
-          </ul>
-          <h3>Kết luận</h3>
-          <p>Trong các lượt thử này, thời gian hội tụ tăng khi tỷ lệ mất gói tăng từ 10% lên 30%. Với mức 50%, nhóm <strong>chưa hội tụ trong 24 giây</strong>. Cần kéo dài thời gian quan sát để đánh giá khả năng hội tụ về sau.</p>
-        </section>
-        <section class="chapter" hidden>
-          <h2>3. DoS khi tắt tránh va chạm</h2>
-          <h3>Điều kiện đầu vào</h3>
-          <p>Tỷ lệ mất gói ngẫu nhiên bằng 0%. Cơ chế tránh va chạm tắt. Chương trình mô phỏng tác động của tấn công từ chối dịch vụ (DoS) bằng cách ngắt toàn bộ liên kết của từng robot theo lịch. Mô phỏng chỉ thay đổi trạng thái liên kết trong phần mềm.</p>
-          <h3>Quá trình</h3>
-          <p>Trong 4 giây đầu, R2 mất liên lạc với R1 và R3. Hai đường đỏ có dấu × biểu thị các liên kết bị chặn. R2 đứng yên do không nhận được dữ liệu và không có lực đẩy cục bộ. Năm robot còn lại tiếp tục di chuyển.</p>
-          <p>R2 kết nối lại ở giây thứ 4. Tiếp đó, hệ thống cô lập R4 từ giây 8 đến giây 12 và R6 từ giây 16 đến giây 20. Các liên kết hoạt động trở lại sau mỗi đợt gián đoạn.</p>
-          <h3>Kết quả</h3>
-          <p>Tại giây 3,45, <strong>R1 và R4 chỉ cách nhau 0,178 m</strong>. Tổng thời gian có ít nhất một cặp robot cách nhau dưới 0,80 m là <strong>3,25 giây</strong>. Nhóm hội tụ sau 19,10 giây.</p>
-          <h3>Kết luận</h3>
-          <p>Nhóm đạt đội hình mục tiêu nhưng đã vi phạm ngưỡng an toàn trên đường di chuyển. Cặp tiến sát nhau nhất là R1 và R4, dù robot bị cô lập lúc đó là R2.</p>
-        </section>
-        <section class="chapter" hidden>
-          <h2>4. DoS khi bật tránh va chạm</h2>
-          <h3>Điều kiện đầu vào</h3>
-          <p>Giữ nguyên vị trí xuất phát, lịch cô lập R2, R4, R6 và giới hạn vận tốc 1,25 m/s của kịch bản 3. Thay đổi duy nhất là <strong>bật cơ chế tránh va chạm</strong>. Mô hình giả định cảm biến khoảng cách vẫn hoạt động khi mất liên lạc.</p>
-          <h3>Quá trình</h3>
-          <p>Khi hai robot cách nhau dưới 1,25 m, cảm biến cục bộ kích hoạt lực đẩy để điều chỉnh vận tốc theo hướng tách xa nhau. Khoảng cách càng nhỏ, lực đẩy càng lớn. Khi kết nối phục hồi, robot tiếp tục trao đổi tâm ảo với các robot lân cận.</p>
-          <h3>Kết quả</h3>
-          <p>Tại giây 3,45, khoảng cách giữa R1 và R4 đạt <strong>1,047 m</strong>, so với 0,178 m trong kịch bản 3. Xét toàn bộ lượt chạy, khoảng cách nhỏ nhất là <strong>0,819 m</strong> giữa R1 và R5 tại giây 2,10. Nhóm hội tụ sau 19,20 giây.</p>
-          <h3>Kết luận</h3>
-          <p>Với cùng lịch gián đoạn, cơ chế tránh va chạm giúp giảm thời gian dưới ngưỡng an toàn từ 3,25 giây xuống <strong>0 giây</strong>. Thời gian hội tụ tăng 0,10 giây so với kịch bản 3.</p>
-        </section>
-        <section class="chapter" hidden>
-          <h2>Kết luận và giới hạn của mô hình</h2>
-          <h3>Ảnh hưởng của gián đoạn truyền thông</h3>
-          <p>Khi bật tránh va chạm, nhóm hội tụ sau <strong>14,75 giây</strong> với mạng ổn định, 20,15 giây với mức mất gói 30% và 19,20 giây với lịch DoS đã chọn. Ở mức mất gói 50%, nhóm chưa hội tụ khi kết thúc lượt chạy 24 giây.</p>
-          <h3>Hiệu quả của cơ chế tránh va chạm</h3>
-          <p>Trong hai lượt DoS có cùng lịch ngắt, cơ chế tránh va chạm làm tăng khoảng cách nhỏ nhất từ <strong>0,178 m lên 0,819 m</strong>. Thời gian dưới ngưỡng giảm từ 3,25 giây xuống 0 giây, trong khi thời gian hội tụ tăng 0,10 giây.</p>
-          <h3>Giới hạn của kết quả</h3>
-          <p>Hai lượt DoS cho phép đánh giá tác dụng của lực đẩy trong cùng điều kiện mạng. Dữ liệu chưa đủ để xác định DoS là nguyên nhân duy nhất khiến các robot tiến sát nhau. Vi phạm ngưỡng khoảng cách cũng chưa đủ để kết luận đã xảy ra va chạm vật lý.</p>
-          <h3>Hướng kiểm chứng tiếp theo</h3>
-          <p>Mô hình sử dụng 6 robot điểm, cảm biến lý tưởng và hạt giống ngẫu nhiên cố định. Cần thử thêm nhiều vị trí xuất phát, chuỗi mất gói và mức sai số cảm biến để đánh giá độ tin cậy của kết quả.</p>
-        </section>
-        <div class="pageTurn">
-          <button id="prevPart" class="btn">← Phần trước</button>
-          <button id="nextPart" class="btn primary">Phần tiếp →</button>
+      </section>
+      <section id="scenarios" hidden>
+        <div class="chapters" role="group" aria-label="Các phần bài báo cáo">
+          <button data-icon="network" aria-current="step">Mô hình</button>
+          <button><span>1</span>Mạng ổn định</button>
+          <button><span>2</span>Mất gói</button>
+          <button><span>3</span>DoS không bảo vệ</button>
+          <button><span>4</span>DoS có bảo vệ</button>
+          <button data-icon="chart">Kết luận</button>
         </div>
-      </article>
-      <aside class="reportSide">
-        <div id="illustration" class="card">
-          <div class="sceneHead"><h3 id="sceneTitle"></h3><output id="sceneTime"></output></div>
-          <canvas id="sceneMap" aria-label="Hoạt ảnh minh họa kịch bản"></canvas>
-          <div class="sceneControls">
-            <button id="scenePlay" class="btn primary">Phát</button>
-            <input type="range" id="sceneSeek" value="0" min="0" max="480" aria-label="Tua hoạt ảnh minh họa">
-            <button class="square" id="sceneReset" data-icon="reset" aria-label="Về đầu hoạt ảnh"></button>
-          </div>
-          <div class="sceneStats">
-            <div>Sai số<strong id="sceneError"></strong></div>
-            <div>Gần nhất<strong id="sceneMin"></strong></div>
-            <div>Liên kết<strong id="sceneLinks"></strong></div>
-          </div>
+        <div class="reportLayout">
+          <article class="card speech">
+            <div class="speechBar">
+              <span id="part" aria-live="polite">Phần 1 / 6</span>
+              <div class="typeSize">
+                <button id="smaller" aria-label="Giảm cỡ chữ">A−</button>
+                <button id="larger" aria-label="Tăng cỡ chữ">A+</button>
+              </div>
+            </div>
+            <section class="chapter">
+              <h2>Mô hình đồng thuận và phối hợp an toàn</h2>
+              <h3>Mục tiêu</h3>
+              <p>
+                Đánh giá khả năng hình thành đội hình và duy trì khoảng cách an
+                toàn của mạng đa robot khi liên lạc bị gián đoạn.
+              </p>
+              <h3>Điều kiện đầu vào</h3>
+              <p>
+                Sáu robot R1–R6 xuất phát từ các vị trí cố định trên mặt phẳng,
+                với 9 liên kết truyền thông. Mỗi lượt kéo dài
+                <strong>24 giây</strong>. Vận tốc tối đa của mỗi robot là 1,25
+                m/s. Đội hình mục tiêu là lục giác đều có cạnh 2,32 m.
+              </p>
+              <h3>Quá trình phối hợp</h3>
+              <p>
+                Mỗi robot dùng vị trí hiện tại và độ lệch quy định cho đỉnh được
+                giao để ước tính tâm đội hình. Giá trị này gọi là
+                <strong>tâm ảo</strong>. Robot so sánh tâm ảo với các robot còn
+                liên lạc được rồi điều chỉnh vận tốc. Khi các tâm ảo trùng nhau,
+                sáu robot tạo thành lục giác đều.
+              </p>
+              <h3>Tiêu chí đánh giá</h3>
+              <p>
+                <strong>Đồng thuận.</strong> Sai số là khoảng cách lớn nhất giữa
+                hai tâm ảo. Thời điểm hội tụ là thời điểm đầu tiên sai số giảm
+                xuống 0,10 m hoặc thấp hơn và duy trì trong ngưỡng đến hết lượt.
+              </p>
+              <p>
+                <strong>An toàn.</strong> Tại mỗi lần đo, chương trình tính
+                khoảng cách giữa các cặp robot. Nếu có ít nhất một cặp cách nhau
+                dưới 0,80 m, hệ thống ghi nhận vi phạm ngưỡng.
+              </p>
+            </section>
+            <section class="chapter" hidden>
+              <h2>1. Mạng hoạt động ổn định</h2>
+              <h3>Điều kiện đầu vào</h3>
+              <p>
+                Cả 9 liên kết giữa 6 robot đều hoạt động. Tỷ lệ mất gói bằng
+                <strong>0%</strong>. Chế độ mô phỏng DoS tắt, cơ chế tránh va
+                chạm bật.
+              </p>
+              <h3>Quá trình</h3>
+              <p>
+                Các robot liên tục trao đổi tâm ảo qua những liên kết màu xanh
+                và điều chỉnh vận tốc để hình thành lục giác. Khi hai robot cách
+                nhau dưới 1,25 m, lực đẩy cục bộ giúp chúng tách xa nhau.
+              </p>
+              <p>
+                Một số quỹ đạo cắt nhau. Để đánh giá an toàn, chương trình so
+                sánh vị trí của các robot tại cùng một thời điểm trong suốt hành
+                trình.
+              </p>
+              <h3>Kết quả</h3>
+              <p>
+                Hệ thống hội tụ sau <strong>14,75 giây</strong>. Khoảng cách nhỏ
+                nhất giữa hai robot xấp xỉ <strong>1,00 m</strong>. Không có mẫu
+                đo nào dưới ngưỡng 0,80 m.
+              </p>
+              <h3>Kết luận</h3>
+              <p>
+                Trong điều kiện mạng ổn định, nhóm đạt đội hình mục tiêu và duy
+                trì khoảng cách an toàn. Thời gian hội tụ 14,75 giây là mốc đối
+                chiếu cho các kịch bản gián đoạn có bật tránh va chạm.
+              </p>
+            </section>
+            <section class="chapter" hidden>
+              <h2>2. Mất gói ngẫu nhiên</h2>
+              <h3>Điều kiện đầu vào</h3>
+              <p>
+                Giữ nguyên vị trí xuất phát và cơ chế tránh va chạm của kịch bản
+                1. Chế độ DoS tắt. Ba lượt thử lần lượt sử dụng xác suất mất gói
+                <strong>10%, 30% và 50%</strong> trên mỗi liên kết.
+              </p>
+              <h3>Quá trình</h3>
+              <p>
+                Cứ 0,5 giây, chương trình xác định lại trạng thái từng liên kết.
+                Với mức 30%, mỗi liên kết có 30% khả năng bị ngắt trong nửa giây
+                tiếp theo. Nét đứt màu xám biểu thị liên kết bị ngắt. Robot tiếp
+                tục điều chỉnh vận tốc theo dữ liệu nhận được qua các liên kết
+                màu xanh.
+              </p>
+              <h3>Kết quả</h3>
+              <ul>
+                <li><strong>10%</strong> — Nhóm hội tụ sau 16,25 giây.</li>
+                <li>
+                  <strong>30%</strong> — Nhóm hội tụ sau 20,15 giây, chậm hơn
+                  5,40 giây so với mạng ổn định.
+                </li>
+                <li>
+                  <strong>50%</strong> — Tại giây thứ 24, sai số còn 0,706 m,
+                  cao hơn ngưỡng hội tụ 0,10 m.
+                </li>
+              </ul>
+              <h3>Kết luận</h3>
+              <p>
+                Trong các lượt thử này, thời gian hội tụ tăng khi tỷ lệ mất gói
+                tăng từ 10% lên 30%. Với mức 50%, nhóm
+                <strong>chưa hội tụ trong 24 giây</strong>. Cần kéo dài thời
+                gian quan sát để đánh giá khả năng hội tụ về sau.
+              </p>
+            </section>
+            <section class="chapter" hidden>
+              <h2>3. DoS khi tắt tránh va chạm</h2>
+              <h3>Điều kiện đầu vào</h3>
+              <p>
+                Tỷ lệ mất gói ngẫu nhiên bằng 0%. Cơ chế tránh va chạm tắt.
+                Chương trình mô phỏng tác động của tấn công từ chối dịch vụ
+                (DoS) bằng cách ngắt toàn bộ liên kết của từng robot theo lịch.
+                Mô phỏng chỉ thay đổi trạng thái liên kết trong phần mềm.
+              </p>
+              <h3>Quá trình</h3>
+              <p>
+                Trong 4 giây đầu, R2 mất liên lạc với R1 và R3. Hai đường đỏ có
+                dấu × biểu thị các liên kết bị chặn. R2 đứng yên do không nhận
+                được dữ liệu và không có lực đẩy cục bộ. Năm robot còn lại tiếp
+                tục di chuyển.
+              </p>
+              <p>
+                R2 kết nối lại ở giây thứ 4. Tiếp đó, hệ thống cô lập R4 từ giây
+                8 đến giây 12 và R6 từ giây 16 đến giây 20. Các liên kết hoạt
+                động trở lại sau mỗi đợt gián đoạn.
+              </p>
+              <h3>Kết quả</h3>
+              <p>
+                Tại giây 3,45, <strong>R1 và R4 chỉ cách nhau 0,178 m</strong>.
+                Tổng thời gian có ít nhất một cặp robot cách nhau dưới 0,80 m là
+                <strong>3,25 giây</strong>. Nhóm hội tụ sau 19,10 giây.
+              </p>
+              <h3>Kết luận</h3>
+              <p>
+                Nhóm đạt đội hình mục tiêu nhưng đã vi phạm ngưỡng an toàn trên
+                đường di chuyển. Cặp tiến sát nhau nhất là R1 và R4, dù robot bị
+                cô lập lúc đó là R2.
+              </p>
+            </section>
+            <section class="chapter" hidden>
+              <h2>4. DoS khi bật tránh va chạm</h2>
+              <h3>Điều kiện đầu vào</h3>
+              <p>
+                Giữ nguyên vị trí xuất phát, lịch cô lập R2, R4, R6 và giới hạn
+                vận tốc 1,25 m/s của kịch bản 3. Thay đổi duy nhất là
+                <strong>bật cơ chế tránh va chạm</strong>. Mô hình giả định cảm
+                biến khoảng cách vẫn hoạt động khi mất liên lạc.
+              </p>
+              <h3>Quá trình</h3>
+              <p>
+                Khi hai robot cách nhau dưới 1,25 m, cảm biến cục bộ kích hoạt
+                lực đẩy để điều chỉnh vận tốc theo hướng tách xa nhau. Khoảng
+                cách càng nhỏ, lực đẩy càng lớn. Khi kết nối phục hồi, robot
+                tiếp tục trao đổi tâm ảo với các robot lân cận.
+              </p>
+              <h3>Kết quả</h3>
+              <p>
+                Tại giây 3,45, khoảng cách giữa R1 và R4 đạt
+                <strong>1,047 m</strong>, so với 0,178 m trong kịch bản 3. Xét
+                toàn bộ lượt chạy, khoảng cách nhỏ nhất là
+                <strong>0,819 m</strong> giữa R1 và R5 tại giây 2,10. Nhóm hội
+                tụ sau 19,20 giây.
+              </p>
+              <h3>Kết luận</h3>
+              <p>
+                Với cùng lịch gián đoạn, cơ chế tránh va chạm giúp giảm thời
+                gian dưới ngưỡng an toàn từ 3,25 giây xuống
+                <strong>0 giây</strong>. Thời gian hội tụ tăng 0,10 giây so với
+                kịch bản 3.
+              </p>
+            </section>
+            <section class="chapter" hidden>
+              <h2>Kết luận và giới hạn của mô hình</h2>
+              <h3>Ảnh hưởng của gián đoạn truyền thông</h3>
+              <p>
+                Khi bật tránh va chạm, nhóm hội tụ sau
+                <strong>14,75 giây</strong> với mạng ổn định, 20,15 giây với mức
+                mất gói 30% và 19,20 giây với lịch DoS đã chọn. Ở mức mất gói
+                50%, nhóm chưa hội tụ khi kết thúc lượt chạy 24 giây.
+              </p>
+              <h3>Hiệu quả của cơ chế tránh va chạm</h3>
+              <p>
+                Trong hai lượt DoS có cùng lịch ngắt, cơ chế tránh va chạm làm
+                tăng khoảng cách nhỏ nhất từ
+                <strong>0,178 m lên 0,819 m</strong>. Thời gian dưới ngưỡng giảm
+                từ 3,25 giây xuống 0 giây, trong khi thời gian hội tụ tăng 0,10
+                giây.
+              </p>
+              <h3>Giới hạn của kết quả</h3>
+              <p>
+                Hai lượt DoS cho phép đánh giá tác dụng của lực đẩy trong cùng
+                điều kiện mạng. Dữ liệu chưa đủ để xác định DoS là nguyên nhân
+                duy nhất khiến các robot tiến sát nhau. Vi phạm ngưỡng khoảng
+                cách cũng chưa đủ để kết luận đã xảy ra va chạm vật lý.
+              </p>
+              <h3>Hướng kiểm chứng tiếp theo</h3>
+              <p>
+                Mô hình sử dụng 6 robot điểm, cảm biến lý tưởng và hạt giống
+                ngẫu nhiên cố định. Cần thử thêm nhiều vị trí xuất phát, chuỗi
+                mất gói và mức sai số cảm biến để đánh giá độ tin cậy của kết
+                quả.
+              </p>
+            </section>
+            <div class="pageTurn">
+              <button id="prevPart" class="btn">← Phần trước</button>
+              <button id="nextPart" class="btn primary">Phần tiếp →</button>
+            </div>
+          </article>
+          <aside class="reportSide">
+            <div id="illustration" class="card">
+              <div class="sceneHead">
+                <h3 id="sceneTitle"></h3>
+                <output id="sceneTime"></output>
+              </div>
+              <canvas
+                id="sceneMap"
+                aria-label="Hoạt ảnh minh họa kịch bản"
+              ></canvas>
+              <div class="sceneControls">
+                <button id="scenePlay" class="btn primary">Phát</button>
+                <input
+                  type="range"
+                  id="sceneSeek"
+                  value="0"
+                  min="0"
+                  max="480"
+                  aria-label="Tua hoạt ảnh minh họa"
+                />
+                <button
+                  class="square"
+                  id="sceneReset"
+                  data-icon="reset"
+                  aria-label="Về đầu hoạt ảnh"
+                ></button>
+              </div>
+              <div class="sceneStats">
+                <div>Sai số<strong id="sceneError"></strong></div>
+                <div>Gần nhất<strong id="sceneMin"></strong></div>
+                <div>Liên kết<strong id="sceneLinks"></strong></div>
+              </div>
+            </div>
+            <div class="card" id="recap" hidden>
+              <h3 data-icon="chart">Kết quả với 6 robot</h3>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Kịch bản</th>
+                    <th>Hội tụ</th>
+                    <th>Gần nhất</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Mạng ổn định</td>
+                    <td>14,75 s</td>
+                    <td>≈ 1 m</td>
+                  </tr>
+                  <tr>
+                    <td>Mất gói 30%</td>
+                    <td>20,15 s</td>
+                    <td>1,003 m</td>
+                  </tr>
+                  <tr>
+                    <td>DoS, tắt tránh va chạm</td>
+                    <td>19,10 s</td>
+                    <td class="red">0,178 m</td>
+                  </tr>
+                  <tr>
+                    <td>DoS, bật tránh va chạm</td>
+                    <td>19,20 s</td>
+                    <td class="green">0,819 m</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="card cue">
+              <h3 data-icon="info">Điểm cần quan sát</h3>
+              <p id="cueText"></p>
+              <div id="moments"></div>
+            </div>
+          </aside>
         </div>
-        <div class="card" id="recap" hidden>
-          <h3 data-icon="chart">Kết quả với 6 robot</h3>
-          <table>
-            <thead><tr><th>Kịch bản</th><th>Hội tụ</th><th>Gần nhất</th></tr></thead>
+      </section>
+      <section id="compare" hidden>
+        <article class="card results">
+          <div class="resulthead">
+            <h2 data-icon="chart">Kết quả sau 24 giây</h2>
+            <span id="sample"></span>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Kịch bản</th>
+                  <th>Liên kết khả dụng</th>
+                  <th>Hội tụ</th>
+                  <th>Sai số cuối</th>
+                  <th>Gần nhất</th>
+                  <th>Dưới 0.80 m</th>
+                  <th>Phát lại</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <p>
+            Hội tụ tính từ thời điểm sai số giữ ở mức ≤ 0.10 m đến cuối lượt
+            chạy. Hai ca DoS có cùng lịch ngắt mạng.
+          </p>
+        </article>
+        <div class="pair">
+          <article class="card metric">
+            <h3>Sai số đồng thuận (m)</h3>
+            <canvas id="compareError"></canvas>
+          </article>
+          <article class="card metric">
+            <h3>Khoảng cách gần nhất (m)</h3>
+            <canvas id="compareDistance"></canvas>
+          </article>
+        </div>
+      </section>
+      <section id="theory" class="theory" hidden>
+        <article class="card methods">
+          <h2 data-icon="network">Thuật toán trong bốn kịch bản</h2>
+          <p>
+            Cả bốn kịch bản dùng
+            <strong
+              >đồng thuận đội hình phân tán dựa trên ma trận Laplacian</strong
+            >. Mỗi robot điều chỉnh vận tốc để thống nhất tâm đội hình với các
+            robot còn liên lạc được. Cơ chế tránh va chạm bổ sung một thành phần
+            vận tốc riêng.
+          </p>
+          <table aria-label="Thuật toán và cơ chế trong từng kịch bản">
+            <thead>
+              <tr>
+                <th>Kịch bản</th>
+                <th>Đồng thuận</th>
+                <th>Thông tin dùng để cập nhật</th>
+                <th>Lực đẩy tránh va chạm</th>
+              </tr>
+            </thead>
             <tbody>
-              <tr><td>Mạng ổn định</td><td>14,75 s</td><td>≈ 1 m</td></tr>
-              <tr><td>Mất gói 30%</td><td>20,15 s</td><td>1,003 m</td></tr>
-              <tr><td>DoS, tắt tránh va chạm</td><td>19,10 s</td><td class="red">0,178 m</td></tr>
-              <tr><td>DoS, bật tránh va chạm</td><td>19,20 s</td><td class="green">0,819 m</td></tr>
+              <tr>
+                <th scope="row">1. Mạng ổn định</th>
+                <td data-label="Đồng thuận">Laplacian cố định</td>
+                <td data-label="Truyền thông">
+                  Cả 9 liên kết hoạt động. Mỗi robot nhận dữ liệu từ tất cả hàng
+                  xóm.
+                </td>
+                <td data-label="Lực đẩy"><span class="green">Bật</span></td>
+              </tr>
+              <tr>
+                <th scope="row">2. Mất gói ngẫu nhiên</th>
+                <td data-label="Đồng thuận">
+                  Laplacian thay đổi theo thời gian
+                </td>
+                <td data-label="Truyền thông">
+                  Mỗi 0,5 giây, từng liên kết có thể bị ngắt. Robot chỉ dùng các
+                  liên kết còn hoạt động.
+                </td>
+                <td data-label="Lực đẩy"><span class="green">Bật</span></td>
+              </tr>
+              <tr>
+                <th scope="row">3. DoS không bảo vệ</th>
+                <td data-label="Đồng thuận">
+                  Laplacian thay đổi theo thời gian
+                </td>
+                <td data-label="Truyền thông">
+                  R2, R4 và R6 lần lượt bị cô lập. Robot bị cô lập đứng yên cho
+                  đến khi liên lạc trở lại.
+                </td>
+                <td data-label="Lực đẩy"><span class="red">Tắt</span></td>
+              </tr>
+              <tr>
+                <th scope="row">4. DoS có bảo vệ</th>
+                <td data-label="Đồng thuận">
+                  Laplacian thay đổi theo thời gian
+                </td>
+                <td data-label="Truyền thông">
+                  Lịch ngắt giống kịch bản 3. Khi mất liên lạc, robot vẫn có thể
+                  điều chỉnh vận tốc nhờ cảm biến cục bộ.
+                </td>
+                <td data-label="Lực đẩy"><span class="green">Bật</span></td>
+              </tr>
             </tbody>
           </table>
-        </div>
-        <div class="card cue">
-          <h3 data-icon="info">Điểm cần quan sát</h3>
-          <p id="cueText"></p>
-          <div id="moments"></div>
-        </div>
-      </aside>
-    </div>
-  </section>
-  <section id="compare" hidden>
-    <article class="card results">
-      <div class="resulthead"><h2 data-icon="chart">Kết quả sau 24 giây</h2><span id="sample"></span></div>
-      <div class="scroll"><table>
-        <thead><tr><th>Kịch bản</th><th>Liên kết khả dụng</th><th>Hội tụ</th><th>Sai số cuối</th><th>Gần nhất</th><th>Dưới 0.80 m</th><th>Phát lại</th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table></div>
-      <p>Hội tụ tính từ thời điểm sai số giữ ở mức ≤ 0.10 m đến cuối lượt chạy. Hai ca DoS có cùng lịch ngắt mạng.</p>
-    </article>
-    <div class="pair">
-      <article class="card metric"><h3>Sai số đồng thuận (m)</h3><canvas id="compareError"></canvas></article>
-      <article class="card metric"><h3>Khoảng cách gần nhất (m)</h3><canvas id="compareDistance"></canvas></article>
-    </div>
-  </section>
-  <section id="theory" class="theory" hidden>
-    <article class="card methods">
-      <h2 data-icon="network">Thuật toán trong bốn kịch bản</h2>
-      <p>Cả bốn kịch bản dùng <strong>đồng thuận đội hình phân tán dựa trên ma trận Laplacian</strong>. Mỗi robot điều chỉnh vận tốc để thống nhất tâm đội hình với các robot còn liên lạc được. Cơ chế tránh va chạm bổ sung một thành phần vận tốc riêng.</p>
-      <table aria-label="Thuật toán và cơ chế trong từng kịch bản">
-        <thead><tr><th>Kịch bản</th><th>Đồng thuận</th><th>Thông tin dùng để cập nhật</th><th>Lực đẩy tránh va chạm</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">1. Mạng ổn định</th><td data-label="Đồng thuận">Laplacian cố định</td><td data-label="Truyền thông">Cả 9 liên kết hoạt động. Mỗi robot nhận dữ liệu từ tất cả hàng xóm.</td><td data-label="Lực đẩy"><span class="green">Bật</span></td></tr>
-          <tr><th scope="row">2. Mất gói ngẫu nhiên</th><td data-label="Đồng thuận">Laplacian thay đổi theo thời gian</td><td data-label="Truyền thông">Mỗi 0,5 giây, từng liên kết có thể bị ngắt. Robot chỉ dùng các liên kết còn hoạt động.</td><td data-label="Lực đẩy"><span class="green">Bật</span></td></tr>
-          <tr><th scope="row">3. DoS không bảo vệ</th><td data-label="Đồng thuận">Laplacian thay đổi theo thời gian</td><td data-label="Truyền thông">R2, R4 và R6 lần lượt bị cô lập. Robot bị cô lập đứng yên cho đến khi liên lạc trở lại.</td><td data-label="Lực đẩy"><span class="red">Tắt</span></td></tr>
-          <tr><th scope="row">4. DoS có bảo vệ</th><td data-label="Đồng thuận">Laplacian thay đổi theo thời gian</td><td data-label="Truyền thông">Lịch ngắt giống kịch bản 3. Khi mất liên lạc, robot vẫn có thể điều chỉnh vận tốc nhờ cảm biến cục bộ.</td><td data-label="Lực đẩy"><span class="green">Bật</span></td></tr>
-        </tbody>
-      </table>
-    </article>
-    <div class="principles">
-      <article class="card concepts">
-        <section>
-          <h2>1. Các robot đồng thuận về đại lượng nào?</h2>
-          <p>Mỗi robot có một vị trí thực <strong>pᵢ</strong> và một độ lệch mục tiêu <strong>rᵢ</strong> từ tâm đội hình đến đỉnh được giao. Robot dùng hai vectơ này để tính <strong>tâm ảo qᵢ</strong>, tức vị trí tâm suy ra từ vị trí hiện tại của robot.</p>
-          <div class="equation">qᵢ = pᵢ − rᵢ</div>
-          <p>Khi các tâm ảo cùng bằng q*, mỗi robot có vị trí pᵢ = q* + rᵢ. Vì các độ lệch khác nhau, sáu robot đứng ở sáu đỉnh của lục giác đều cạnh 2,32 m. Cả nhóm thống nhất một tâm chung mà vẫn giữ các vị trí riêng.</p>
-        </section>
-        <section>
-          <h2>2. Thuật toán Laplacian tính vận tốc ra sao?</h2>
-          <p>Mạng truyền thông là một <strong>đồ thị vô hướng</strong>. Mỗi đỉnh tương ứng với một robot. Mỗi cạnh đang hoạt động cho phép hai robot trao đổi tâm ảo theo cả hai chiều. Không có robot chỉ huy.</p>
-          <dl class="symbols">
-            <dt>A(t)</dt><dd>Ma trận kề. Aᵢⱼ bằng 1 nếu i và j đang liên lạc, bằng 0 nếu không.</dd>
-            <dt>D(t)</dt><dd>Ma trận bậc. Phần tử trên đường chéo Dᵢᵢ là số hàng xóm mà robot i đang liên lạc được. Các phần tử khác bằng 0.</dd>
-            <dt>L(t)</dt><dd>Ma trận Laplacian của mạng tại thời điểm t, với <strong>L(t) = D(t) − A(t)</strong>.</dd>
-          </dl>
-          <div class="equation">
-            <div>uᵢ = 0,22 ∑ⱼ Aᵢⱼ(t) (qⱼ − qᵢ)</div>
-            <div>U = −0,22 L(t) Q</div>
-          </div>
-          <p>Với mỗi hàng xóm đang kết nối, robot i lấy tâm ảo của hàng xóm trừ tâm ảo của chính nó. Tổng các chênh lệch nhân với hệ số 0,22 cho thành phần vận tốc đồng thuận uᵢ. Q và U lần lượt chứa các tâm ảo và các vận tốc đồng thuận, mỗi hàng ứng với một robot.</p>
-          <p>Mỗi liên kết đóng góp hai lượng điều chỉnh ngược chiều, kéo hai tâm ảo lại gần nhau. Trong hàng i của L(t), vị trí i ghi số hàng xóm, mỗi cột hàng xóm ghi −1, các cột còn lại ghi 0.</p>
-          <p>Trong mã Python, hàm <code>evaluate()</code> cộng trực tiếp từng cặp qua <code>add_pair()</code>. Phép cộng này tương đương với phép nhân ma trận ở trên.</p>
-          <aside class="example">
-            <h3>Ví dụ tính tay cho R2 trên trục x</h3>
-            <p>Giả sử tọa độ x của ba tâm ảo R1, R2, R3 lần lượt là 1 m, 2 m và 4 m. Chỉ xét thành phần đồng thuận trước khi cộng lực đẩy và giới hạn vận tốc.</p>
-            <ul>
-              <li><strong>Có cả R1 và R3.</strong> Hai chênh lệch là −1 m và +2 m. R2 nhận vận tốc 0,22 × (−1 + 2) = <strong>+0,22 m/s</strong>.</li>
-              <li><strong>Mất liên kết với R3.</strong> Chỉ còn chênh lệch −1 m từ R1. Vận tốc đổi chiều thành <strong>−0,22 m/s</strong>.</li>
-              <li><strong>Mất cả hai liên kết.</strong> Không còn dữ liệu hàng xóm để cộng. Thành phần đồng thuận bằng <strong>0 m/s</strong>.</li>
-            </ul>
+        </article>
+        <div class="principles">
+          <article class="card concepts">
+            <section>
+              <h2>1. Các robot đồng thuận về đại lượng nào?</h2>
+              <p>
+                Mỗi robot có một vị trí thực <strong>pᵢ</strong> và một độ lệch
+                mục tiêu <strong>rᵢ</strong> từ tâm đội hình đến đỉnh được giao.
+                Robot dùng hai vectơ này để tính <strong>tâm ảo qᵢ</strong>, tức
+                vị trí tâm suy ra từ vị trí hiện tại của robot.
+              </p>
+              <div class="equation">qᵢ = pᵢ − rᵢ</div>
+              <p>
+                Khi các tâm ảo cùng bằng q*, mỗi robot có vị trí pᵢ = q* + rᵢ.
+                Vì các độ lệch khác nhau, sáu robot đứng ở sáu đỉnh của lục giác
+                đều cạnh 2,32 m. Cả nhóm thống nhất một tâm chung mà vẫn giữ các
+                vị trí riêng.
+              </p>
+            </section>
+            <section>
+              <h2>2. Thuật toán Laplacian tính vận tốc ra sao?</h2>
+              <p>
+                Mạng truyền thông là một <strong>đồ thị vô hướng</strong>. Mỗi
+                đỉnh tương ứng với một robot. Mỗi cạnh đang hoạt động cho phép
+                hai robot trao đổi tâm ảo theo cả hai chiều. Không có robot chỉ
+                huy.
+              </p>
+              <dl class="symbols">
+                <dt>A(t)</dt>
+                <dd>
+                  Ma trận kề. Aᵢⱼ bằng 1 nếu i và j đang liên lạc, bằng 0 nếu
+                  không.
+                </dd>
+                <dt>D(t)</dt>
+                <dd>
+                  Ma trận bậc. Phần tử trên đường chéo Dᵢᵢ là số hàng xóm mà
+                  robot i đang liên lạc được. Các phần tử khác bằng 0.
+                </dd>
+                <dt>L(t)</dt>
+                <dd>
+                  Ma trận Laplacian của mạng tại thời điểm t, với
+                  <strong>L(t) = D(t) − A(t)</strong>.
+                </dd>
+              </dl>
+              <div class="equation">
+                <div>uᵢ = 0,22 ∑ⱼ Aᵢⱼ(t) (qⱼ − qᵢ)</div>
+                <div>U = −0,22 L(t) Q</div>
+              </div>
+              <p>
+                Với mỗi hàng xóm đang kết nối, robot i lấy tâm ảo của hàng xóm
+                trừ tâm ảo của chính nó. Tổng các chênh lệch nhân với hệ số 0,22
+                cho thành phần vận tốc đồng thuận uᵢ. Q và U lần lượt chứa các
+                tâm ảo và các vận tốc đồng thuận, mỗi hàng ứng với một robot.
+              </p>
+              <p>
+                Mỗi liên kết đóng góp hai lượng điều chỉnh ngược chiều, kéo hai
+                tâm ảo lại gần nhau. Trong hàng i của L(t), vị trí i ghi số hàng
+                xóm, mỗi cột hàng xóm ghi −1, các cột còn lại ghi 0.
+              </p>
+              <p>
+                Trong mã Python, hàm <code>evaluate()</code> cộng trực tiếp từng
+                cặp qua <code>add_pair()</code>. Phép cộng này tương đương với
+                phép nhân ma trận ở trên.
+              </p>
+              <aside class="example">
+                <h3>Ví dụ tính tay cho R2 trên trục x</h3>
+                <p>
+                  Giả sử tọa độ x của ba tâm ảo R1, R2, R3 lần lượt là 1 m, 2 m
+                  và 4 m. Chỉ xét thành phần đồng thuận trước khi cộng lực đẩy
+                  và giới hạn vận tốc.
+                </p>
+                <ul>
+                  <li>
+                    <strong>Có cả R1 và R3.</strong> Hai chênh lệch là −1 m và
+                    +2 m. R2 nhận vận tốc 0,22 × (−1 + 2) =
+                    <strong>+0,22 m/s</strong>.
+                  </li>
+                  <li>
+                    <strong>Mất liên kết với R3.</strong> Chỉ còn chênh lệch −1
+                    m từ R1. Vận tốc đổi chiều thành <strong>−0,22 m/s</strong>.
+                  </li>
+                  <li>
+                    <strong>Mất cả hai liên kết.</strong> Không còn dữ liệu hàng
+                    xóm để cộng. Thành phần đồng thuận bằng
+                    <strong>0 m/s</strong>.
+                  </li>
+                </ul>
+              </aside>
+            </section>
+            <section>
+              <h2>3. Mạng gián đoạn ảnh hưởng thế nào đến đồng thuận?</h2>
+              <p>
+                <strong>Mất gói ngẫu nhiên.</strong> Hàm
+                <code>network()</code> xác định trạng thái từng liên kết theo
+                chu kỳ 0,5 giây. Trong kịch bản 2, xác suất ngắt lần lượt là
+                10%, 30% hoặc 50%. Hạt giống cố định giúp lặp lại cùng chuỗi
+                gián đoạn khi chạy lại một cấu hình.
+              </p>
+              <p>
+                <strong>Từ chối dịch vụ (DoS).</strong> Mô phỏng đặt các phần tử
+                Aᵢⱼ liên quan đến robot bị cô lập về 0. Với sáu robot, R2 mất
+                liên lạc từ giây 0 đến trước giây 4, R4 từ giây 8 đến trước giây
+                12 và R6 từ giây 16 đến trước giây 20. Với bốn robot, lượt cuối
+                quay lại R2.
+              </p>
+              <p>
+                <strong>Khôi phục liên lạc.</strong> Khi một liên kết hoạt động
+                trở lại, hai robot dùng ngay tâm ảo hiện tại của nhau. Thuật
+                toán không dự đoán trạng thái bị mất và không dùng lại bản tin
+                cũ. Nếu hai nhóm bị chia cắt suốt lượt chạy, chúng có thể tiến
+                về hai tâm khác nhau. Vì vậy, cần kiểm tra hội tụ trên toàn
+                mạng.
+              </p>
+            </section>
+            <section>
+              <h2>4. Cảm biến giúp tránh va chạm như thế nào?</h2>
+              <p>
+                Cảm biến cục bộ đo vị trí tương đối của các robot ở gần, kể cả
+                khi chúng không trao đổi được dữ liệu qua mạng. Cơ chế “lực đẩy”
+                trong mô hình hoạt động trực tiếp trên vận tốc. Khi bật tránh va
+                chạm và khoảng cách tâm d dưới 1,25 m, robot nhận thêm một thành
+                phần vận tốc hướng ra xa robot kia. Độ lớn của thành phần này
+                tính theo từng cặp.
+              </p>
+              <div class="equation">
+                Độ lớn vận tốc đẩy = 3,5 × max(0, 1,25 − d)
+              </div>
+              <p>
+                Ví dụ, khi hai robot cách nhau 1,00 m, mỗi robot nhận thêm 0,875
+                m/s theo hướng tách xa nhau trước khi giới hạn tốc độ. Cơ chế đã
+                phản ứng dù khoảng cách vẫn cao hơn ngưỡng cảnh báo
+                <strong>0,80 m</strong>.
+              </p>
+              <p>
+                Trong hình mô phỏng, hai vòng ngoài bán kính 0,625 m chồng lên
+                nhau khi robot đi vào vùng tác động của lực đẩy. Hai vòng trong
+                bán kính 0,40 m chồng lên nhau khi khoảng cách vi phạm ngưỡng.
+                Đây là cơ chế giảm nguy cơ va chạm, không bảo đảm an toàn trong
+                mọi cấu hình.
+              </p>
+            </section>
+            <section>
+              <h2>5. Cập nhật vị trí và kiểm tra kết quả</h2>
+              <p>
+                Robot cộng vận tốc đồng thuận với các thành phần đẩy cục bộ, sau
+                đó giới hạn độ lớn vận tốc tổng ở
+                <strong>1,25 m/s</strong> trong cả bốn kịch bản. Hàm
+                <code>simulate()</code> cập nhật đồng thời vị trí các robot bằng
+                phương pháp Euler tiến với bước 0,025 giây.
+              </p>
+              <div class="equation">pᵢ(t + Δt) = pᵢ(t) + Δt × vᵢ(t)</div>
+              <p>
+                Chương trình ghi một mẫu mỗi 0,05 giây trong 24 giây. Hai chỉ số
+                sau trả lời hai câu hỏi riêng biệt.
+              </p>
+              <ul>
+                <li>
+                  <strong>Đội hình đã hội tụ chưa?</strong> Sai số là khoảng
+                  cách lớn nhất giữa hai tâm ảo. Thời điểm hội tụ là mốc đầu
+                  tiên sai số không vượt quá 0,10 m và duy trì trong ngưỡng đến
+                  hết lượt.
+                </li>
+                <li>
+                  <strong>Có lúc nào robot tiến quá gần nhau?</strong> Khoảng
+                  cách nhỏ nhất giữa hai vị trí thực dưới 0,80 m ở bất kỳ mẫu
+                  nào đều được ghi nhận là vi phạm.
+                </li>
+              </ul>
+              <p>
+                Trong <a href="#scenarios">báo cáo với 6 robot</a>, hai lượt DoS
+                đều hội tụ. Khi bật lực đẩy, khoảng cách nhỏ nhất tăng từ
+                <strong>0,178 m lên 0,819 m</strong>, còn thời gian hội tụ tăng
+                từ 19,10 lên 19,20 giây. Hai lượt dùng cùng lịch ngắt nên có thể
+                đối chiếu riêng tác dụng của lực đẩy.
+              </p>
+            </section>
+            <section class="references">
+              <h2>Phạm vi và tài liệu tham khảo</h2>
+              <p>
+                SwarmLab sử dụng mô hình robot điểm bậc nhất trên mặt phẳng. Ý
+                tưởng đồng thuận Laplacian tham khảo
+                <a
+                  href="https://www.mdpi.com/2218-6581/15/1/4"
+                  target="_blank"
+                  rel="noopener"
+                  >Liu và Miah</a
+                >. Mô hình gián đoạn liên kết tham khảo
+                <a
+                  href="https://arxiv.org/abs/1603.02563"
+                  target="_blank"
+                  rel="noopener"
+                  >Senejohnny và cộng sự</a
+                >.
+              </p>
+              <p>
+                Đội hình, tham số lực đẩy và lịch ngắt do chương trình quy định.
+                Demo dùng bước thời gian cố định, không triển khai thuật toán tự
+                kích hoạt của bài báo thứ hai. DoS chỉ làm thay đổi trạng thái
+                liên kết trong mô phỏng.
+              </p>
+            </section>
+          </article>
+          <aside class="card graphLab" aria-labelledby="graphTitle">
+            <h2 id="graphTitle" data-icon="network">
+              Từ liên kết đến công thức
+            </h2>
+            <p>
+              Chọn một trong 6 robot để xem công thức. Sơ đồ biểu diễn liên kết
+              truyền thông, không theo tỷ lệ khoảng cách thực.
+            </p>
+            <label class="select"
+              ><select
+                id="graphCase"
+                aria-label="Kịch bản minh họa thuật toán"
+              ></select
+            ></label>
+            <div id="graphView">
+              <div
+                class="graphDiagram"
+                id="graphNodes"
+                role="group"
+                aria-label="Chọn robot trên sơ đồ liên kết"
+              >
+                <svg
+                  id="graphEdges"
+                  viewBox="0 0 360 196"
+                  aria-hidden="true"
+                ></svg>
+              </div>
+              <div class="graphScrub">
+                <input
+                  id="graphSeek"
+                  type="range"
+                  min="0"
+                  max="480"
+                  step="1"
+                  value="0"
+                  aria-label="Thời điểm quan sát mạng"
+                />
+                <output id="graphTime" for="graphSeek">0,00 s</output>
+              </div>
+              <div class="graphReadout" aria-live="polite">
+                <h3 id="graphPeers"></h3>
+                <div id="graphRow"></div>
+                <div id="graphLaw" class="equation"></div>
+                <p id="graphSafety"></p>
+              </div>
+            </div>
+            <div class="graphHint">
+              <strong>Thử với R2 tại giây 0</strong>
+              <p>
+                Chuyển lần lượt qua kịch bản 1, 2 và 3. Số hàng xóm của R2 giảm
+                từ 2 xuống 1 rồi về 0. Tua đến giây 4 ở kịch bản 3 để xem hai
+                kết nối phục hồi.
+              </p>
+              <button id="graphReset" class="btn" data-icon="reset">
+                Về ví dụ R2
+              </button>
+            </div>
           </aside>
-        </section>
-        <section>
-          <h2>3. Mạng gián đoạn ảnh hưởng thế nào đến đồng thuận?</h2>
-          <p><strong>Mất gói ngẫu nhiên.</strong> Hàm <code>network()</code> xác định trạng thái từng liên kết theo chu kỳ 0,5 giây. Trong kịch bản 2, xác suất ngắt lần lượt là 10%, 30% hoặc 50%. Hạt giống cố định giúp lặp lại cùng chuỗi gián đoạn khi chạy lại một cấu hình.</p>
-          <p><strong>Từ chối dịch vụ (DoS).</strong> Mô phỏng đặt các phần tử Aᵢⱼ liên quan đến robot bị cô lập về 0. Với sáu robot, R2 mất liên lạc từ giây 0 đến trước giây 4, R4 từ giây 8 đến trước giây 12 và R6 từ giây 16 đến trước giây 20. Với bốn robot, lượt cuối quay lại R2.</p>
-          <p><strong>Khôi phục liên lạc.</strong> Khi một liên kết hoạt động trở lại, hai robot dùng ngay tâm ảo hiện tại của nhau. Thuật toán không dự đoán trạng thái bị mất và không dùng lại bản tin cũ. Nếu hai nhóm bị chia cắt suốt lượt chạy, chúng có thể tiến về hai tâm khác nhau. Vì vậy, cần kiểm tra hội tụ trên toàn mạng.</p>
-        </section>
-        <section>
-          <h2>4. Cảm biến giúp tránh va chạm như thế nào?</h2>
-          <p>Cảm biến cục bộ đo vị trí tương đối của các robot ở gần, kể cả khi chúng không trao đổi được dữ liệu qua mạng. Cơ chế “lực đẩy” trong mô hình hoạt động trực tiếp trên vận tốc. Khi bật tránh va chạm và khoảng cách tâm d dưới 1,25 m, robot nhận thêm một thành phần vận tốc hướng ra xa robot kia. Độ lớn của thành phần này tính theo từng cặp.</p>
-          <div class="equation">Độ lớn vận tốc đẩy = 3,5 × max(0, 1,25 − d)</div>
-          <p>Ví dụ, khi hai robot cách nhau 1,00 m, mỗi robot nhận thêm 0,875 m/s theo hướng tách xa nhau trước khi giới hạn tốc độ. Cơ chế đã phản ứng dù khoảng cách vẫn cao hơn ngưỡng cảnh báo <strong>0,80 m</strong>.</p>
-          <p>Trong hình mô phỏng, hai vòng ngoài bán kính 0,625 m chồng lên nhau khi robot đi vào vùng tác động của lực đẩy. Hai vòng trong bán kính 0,40 m chồng lên nhau khi khoảng cách vi phạm ngưỡng. Đây là cơ chế giảm nguy cơ va chạm, không bảo đảm an toàn trong mọi cấu hình.</p>
-        </section>
-        <section>
-          <h2>5. Cập nhật vị trí và kiểm tra kết quả</h2>
-          <p>Robot cộng vận tốc đồng thuận với các thành phần đẩy cục bộ, sau đó giới hạn độ lớn vận tốc tổng ở <strong>1,25 m/s</strong> trong cả bốn kịch bản. Hàm <code>simulate()</code> cập nhật đồng thời vị trí các robot bằng phương pháp Euler tiến với bước 0,025 giây.</p>
-          <div class="equation">pᵢ(t + Δt) = pᵢ(t) + Δt × vᵢ(t)</div>
-          <p>Chương trình ghi một mẫu mỗi 0,05 giây trong 24 giây. Hai chỉ số sau trả lời hai câu hỏi riêng biệt.</p>
-          <ul>
-            <li><strong>Đội hình đã hội tụ chưa?</strong> Sai số là khoảng cách lớn nhất giữa hai tâm ảo. Thời điểm hội tụ là mốc đầu tiên sai số không vượt quá 0,10 m và duy trì trong ngưỡng đến hết lượt.</li>
-            <li><strong>Có lúc nào robot tiến quá gần nhau?</strong> Khoảng cách nhỏ nhất giữa hai vị trí thực dưới 0,80 m ở bất kỳ mẫu nào đều được ghi nhận là vi phạm.</li>
-          </ul>
-          <p>Trong <a href="#scenarios">báo cáo với 6 robot</a>, hai lượt DoS đều hội tụ. Khi bật lực đẩy, khoảng cách nhỏ nhất tăng từ <strong>0,178 m lên 0,819 m</strong>, còn thời gian hội tụ tăng từ 19,10 lên 19,20 giây. Hai lượt dùng cùng lịch ngắt nên có thể đối chiếu riêng tác dụng của lực đẩy.</p>
-        </section>
-        <section class="references">
-          <h2>Phạm vi và tài liệu tham khảo</h2>
-          <p>SwarmLab sử dụng mô hình robot điểm bậc nhất trên mặt phẳng. Ý tưởng đồng thuận Laplacian tham khảo <a href="https://www.mdpi.com/2218-6581/15/1/4" target="_blank" rel="noopener">Liu và Miah</a>. Mô hình gián đoạn liên kết tham khảo <a href="https://arxiv.org/abs/1603.02563" target="_blank" rel="noopener">Senejohnny và cộng sự</a>.</p>
-          <p>Đội hình, tham số lực đẩy và lịch ngắt do chương trình quy định. Demo dùng bước thời gian cố định, không triển khai thuật toán tự kích hoạt của bài báo thứ hai. DoS chỉ làm thay đổi trạng thái liên kết trong mô phỏng.</p>
-        </section>
-      </article>
-      <aside class="card graphLab" aria-labelledby="graphTitle">
-        <h2 id="graphTitle" data-icon="network">Từ liên kết đến công thức</h2>
-        <p>Chọn một trong 6 robot để xem công thức. Sơ đồ biểu diễn liên kết truyền thông, không theo tỷ lệ khoảng cách thực.</p>
-        <label class="select"><select id="graphCase" aria-label="Kịch bản minh họa thuật toán"></select></label>
-        <div id="graphView">
-          <div class="graphDiagram" id="graphNodes" role="group" aria-label="Chọn robot trên sơ đồ liên kết">
-            <svg id="graphEdges" viewBox="0 0 360 196" aria-hidden="true"></svg>
-          </div>
-          <div class="graphScrub">
-            <input id="graphSeek" type="range" min="0" max="480" step="1" value="0" aria-label="Thời điểm quan sát mạng">
-            <output id="graphTime" for="graphSeek">0,00 s</output>
-          </div>
-          <div class="graphReadout" aria-live="polite">
-            <h3 id="graphPeers"></h3>
-            <div id="graphRow"></div>
-            <div id="graphLaw" class="equation"></div>
-            <p id="graphSafety"></p>
-          </div>
         </div>
-        <div class="graphHint">
-          <strong>Thử với R2 tại giây 0</strong>
-          <p>Chuyển lần lượt qua kịch bản 1, 2 và 3. Số hàng xóm của R2 giảm từ 2 xuống 1 rồi về 0. Tua đến giây 4 ở kịch bản 3 để xem hai kết nối phục hồi.</p>
-          <button id="graphReset" class="btn" data-icon="reset">Về ví dụ R2</button>
-        </div>
-      </aside>
-    </div>
-  </section>
-</main>
-</body>
+      </section>
+    </main>
+  </body>
 </html>

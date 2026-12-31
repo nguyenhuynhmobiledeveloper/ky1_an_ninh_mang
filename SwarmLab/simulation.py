@@ -1,6 +1,6 @@
 """Đồng thuận đội hình trên đồ thị vô hướng chuyển mạch, đơn vị m và s."""
-from math import cos, sin, pi, hypot, radians
-from random import Random
+from math import cos, sin, pi, hypot, radians # Tính toán lượng giác , toạ độ và khoảng cách 
+from random import Random # Mô phỏng hiện tượng mất gói tin ngẫu nhiên
 
 FPS, DURATION = 20, 24
 SUBSTEPS = 2
@@ -10,6 +10,7 @@ MAX_SPEED, K, REPULSION = 1.25, 0.22, 3.5
 WINDOWS = ((0, 4), (8, 12), (16, 20))
 SEED = 42
 
+### File tính toán - Thuật toán đồng thuận - Mô phỏng - tính toán các chỉ số đánh giá
 
 def geometry(n):
     angles = [(i - 1) * 2 * pi / n - pi / 3 for i in range(n)]

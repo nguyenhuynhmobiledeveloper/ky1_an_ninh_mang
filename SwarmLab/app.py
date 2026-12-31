@@ -1,9 +1,9 @@
 """Máy chủ cục bộ cho SwarmLab. Chạy bằng python3 app.py."""
-import argparse
-import json
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+import argparse # Cấu hình cổng chạy máy chủ
+import json # Chuyển đổi kết quả sang JSON
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # Tạo máy chủ HTTP
+from pathlib import Path # Quản lý đường dẫn tệp 
+from urllib.parse import parse_qs, urlsplit   # Phân tích tham số yêu cầu
 
 from simulation import simulate
 
